@@ -1,3 +1,4 @@
+import os
 from flask import Flask, render_template, request
 from flask_login import current_user
 from flask_wtf.csrf import CSRFError
@@ -7,6 +8,10 @@ from config import Config
 from app.extensions import csrf, db, login_manager
 from app.i18n import current_language, t
 from app.models import Application, Employer, Job, Report, User
+
+FRONTEND_DIR = os.path.abspath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "frontend")
+)
 
 
 @event.listens_for(Engine, "connect")
@@ -19,7 +24,12 @@ def _enable_sqlite_foreign_keys(dbapi_connection, connection_record):
 
 
 def create_app(config_class=Config) -> Flask:
-    app = Flask(__name__, instance_relative_config=True)
+    app = Flask(
+        __name__,
+        instance_relative_config=True,
+        template_folder=os.path.join(FRONTEND_DIR, "templates"),
+        static_folder=os.path.join(FRONTEND_DIR, "static"),
+    )
     app.config.from_object(config_class)
 
     db.init_app(app)
