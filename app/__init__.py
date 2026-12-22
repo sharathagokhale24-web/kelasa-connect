@@ -116,8 +116,12 @@ def create_app(config_class=Config) -> Flask:
         db.session.rollback()
         return render_template("errors/500.html"), 500
 
-    # Auto-create tables cleanly on first run if using SQLite
+    # Auto-create tables cleanly on first run and seed reference skills/localities
+    # so registration dropdowns are never empty even without running seed_data.py.
     with app.app_context():
         db.create_all()
+        if not app.config.get("TESTING"):
+            from app.seed_defaults import ensure_reference_data
+            ensure_reference_data()
 
     return app

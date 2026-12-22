@@ -72,15 +72,35 @@
 
       <div class="form-group">
         <label class="form-label" for="e-loc">Primary area</label>
-        <select id="e-loc" name="location_id" class="select" required data-step-required>
+        <select id="e-loc" name="location_id" class="select" required data-step-required data-location-select="e-custom-loc">
           <option value="">Choose your locality...</option>
-          {% for l in locations %}
-            <option value="{{ l.location_id }}" {% if form_data.get('location_id')|string == l.location_id|string %}selected{% endif %}>
-              {{ l.localized_name(lang) }} — {{ l.district }}
-            </option>
+          {% for district, group in locations|groupby('district') %}
+            <optgroup label="{{ district }}">
+              {% for l in group %}
+                <option value="{{ l.location_id }}" {% if form_data.get('location_id')|string == l.location_id|string %}selected{% endif %}>
+                  {{ l.localized_name(lang) }}
+                </option>
+              {% endfor %}
+            </optgroup>
           {% endfor %}
+          <option value="other" {% if form_data.get('location_id')|string == 'other' %}selected{% endif %}>➕ Other (type my locality / village)</option>
         </select>
         {% if errors.get('location_id') %}<span class="form-error">{{ errors.get('location_id') }}</span>{% endif %}
+      </div>
+
+      <div id="e-custom-loc" class="grid-2" style="display: {% if form_data.get('location_id')|string == 'other' %}grid{% else %}none{% endif %};">
+        <div class="form-group">
+          <label class="form-label" for="e-custom-area">Locality / village name</label>
+          <input id="e-custom-area" type="text" name="custom_area" class="input" value="{{ form_data.get('custom_area', '') }}" placeholder="Type your area name">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="e-custom-dist">District</label>
+          <select id="e-custom-dist" name="custom_district" class="select">
+            {% for d in districts %}
+              <option value="{{ d }}" {% if form_data.get('custom_district') == d %}selected{% endif %}>{{ d }}</option>
+            {% endfor %}
+          </select>
+        </div>
       </div>
 
       <div class="form-group">
@@ -90,7 +110,7 @@
 
       <div class="alert alert-info">
         <span>🛡️</span>
-        <span>Our team verifies new employer accounts quickly. Until verified, you can post up to 2 jobs for admin approval.</span>
+        <span>Accounts that pass automated safety checks are <strong>verified instantly</strong> so you can post jobs right away. Only flagged entries go to the admin review queue.</span>
       </div>
 
       <label class="row-wrap small" style="align-items: flex-start; gap: 0.6rem; cursor: pointer;">

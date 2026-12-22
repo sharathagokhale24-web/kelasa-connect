@@ -11,7 +11,7 @@ Finding daily-wage work often depends on personal networks or middlemen, leaving
 - **Transparent 0–100 matching** — ranks jobs for workers and workers for employers using Skill (40%), Distance via Haversine formula (30%), Availability (15%), and Wage fit (15%).
 - **Two-way hiring** — workers can apply or withdraw; employers can invite workers; both sides can accept or decline.
 - **Contact privacy** — phone numbers and exact site addresses stay hidden on the server until both sides accept.
-- **Trust & safety** — employer verification, job moderation, suspicious-wage flagging, complaint reporting (auto-hide after 3 distinct reports), login rate limiting, CSRF protection, and mutual 1–5 star ratings.
+- **Automatic verification & trust** — clean employers and jobs are automatically verified and published using rule-based safety checks; only flagged exceptions (scam phrases, extreme wages, embedded phone numbers/links, duplicate spam, or 3+ user reports) go to the admin review queue. Also includes login rate limiting, CSRF protection, and mutual 1–5 star ratings.
 
 ## Tech Stack
 
@@ -43,11 +43,13 @@ kelasa-connect/
     ├── __init__.py             # Flask app factory
     ├── extensions.py           # SQLAlchemy, LoginManager, CSRFProtect
     ├── models.py               # Database models (13 tables)
+    ├── seed_defaults.py        # Default skills & Karnataka localities (auto-loaded)
     ├── i18n.py                 # Language loader (en/kn with fallback)
     ├── translations/           # en.json, kn.json
     ├── services/               # Backend services
     │   ├── location.py         # Haversine distance & bounding-box filter
     │   ├── matching.py         # 0–100 rule-based matching engine
+    │   ├── verification.py     # Automatic employer verification & job screening
     │   ├── validators.py       # Server-side input validation
     │   └── security.py         # RBAC, rate limiter, contact gate, atomic accept
     ├── blueprints/             # Backend routes

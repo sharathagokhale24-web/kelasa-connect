@@ -48,8 +48,12 @@
         <label class="form-label" for="f-loc">Area</label>
         <select id="f-loc" name="location_id" class="select">
           <option value="">All areas</option>
-          {% for l in locations %}
-            <option value="{{ l.location_id }}" {% if filters.location_id == l.location_id %}selected{% endif %}>{{ l.localized_name(lang) }} ({{ l.district }})</option>
+          {% for district, group in locations|groupby('district') %}
+            <optgroup label="{{ district }}">
+              {% for l in group %}
+                <option value="{{ l.location_id }}" {% if filters.location_id == l.location_id %}selected{% endif %}>{{ l.localized_name(lang) }}</option>
+              {% endfor %}
+            </optgroup>
           {% endfor %}
         </select>
       </div>

@@ -50,7 +50,19 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // 5. Multi-step registration wizard navigation
+  // 4b. Toggle custom "Other" locality fields on registration forms
+  document.querySelectorAll("[data-location-select]").forEach((sel) => {
+    const targetId = sel.getAttribute("data-location-select");
+    const box = document.getElementById(targetId);
+    if (!box) return;
+    const syncCustomLoc = () => {
+      box.style.display = sel.value === "other" ? "grid" : "none";
+    };
+    sel.addEventListener("change", syncCustomLoc);
+    syncCustomLoc();
+  });
+
+  // 5. Multi-step registration wizard navigation with clear inline validation
   document.querySelectorAll("[data-wizard]").forEach((form) => {
     const steps = Array.from(form.querySelectorAll(".reg-step"));
     const dots = Array.from(form.querySelectorAll(".step-dot"));
@@ -70,22 +82,75 @@ document.addEventListener("DOMContentLoaded", () => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
-    form.querySelectorAll("[data-next-step]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const inputs = steps[current].querySelectorAll("input, select");
-        for (const el of inputs) {
-          if (el.hasAttribute("data-step-required") && !el.value.trim()) {
-            el.focus();
-            showToast("Please fill this required field first.");
-            return;
+    const normalizePhone = (raw) => {
+      let digits = (raw || "").replace(/\D/g, "");
+      if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+      if (digits.length === 11 && digits.startsWith("0")) digits = digits.slice(1);
+      return digits;
+    };
+
+    const validateStep = (stepEl) => {
+      const inputs = stepEl.querySelectorAll("input, select");
+      for (const el of inputs) {
+        if (!el.hasAttribute("data-step-required")) continue;
+        const val = (el.value || "").trim();
+        if (!val) {
+          el.focus();
+          showToast("Please fill this required field first.");
+          return false;
+        }
+        if (el.name === "phone" && !/^[6-9]\d{9}$/.test(normalizePhone(val))) {
+          el.focus();
+          showToast("Enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.");
+          return false;
+        }
+        if (el.name === "password" && val.length < 8) {
+          el.focus();
+          showToast("Password must be at least 8 characters long.");
+          return false;
+        }
+        if ((el.name === "full_name" || el.name === "contact_name") && val.length < 2) {
+          el.focus();
+          showToast("Please enter at least 2 characters for your name.");
+          return false;
+        }
+        if (el.name === "location_id" && val === "other") {
+          const customArea = stepEl.querySelector("input[name='custom_area']");
+          if (customArea && customArea.value.trim().length < 2) {
+            customArea.focus();
+            showToast("Please type your locality / village name.");
+            return false;
           }
         }
+      }
+      return true;
+    };
+
+    form.querySelectorAll("[data-next-step]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!validateStep(steps[current])) return;
         showStep(current + 1);
       });
     });
 
     form.querySelectorAll("[data-prev-step]").forEach((btn) => {
       btn.addEventListener("click", () => showStep(current - 1));
+    });
+
+    // Final submit check: ensure at least 1 skill (on worker form) and consent box
+    form.addEventListener("submit", (e) => {
+      const skillBoxes = form.querySelectorAll("input[name='skill_ids']");
+      if (skillBoxes.length > 0 && !Array.from(skillBoxes).some((cb) => cb.checked)) {
+        e.preventDefault();
+        showToast("Please tap at least one skill you know.");
+        return;
+      }
+      const consent = form.querySelector("input[name='consent']");
+      if (consent && !consent.checked) {
+        e.preventDefault();
+        consent.focus();
+        showToast("Please tick the consent checkbox to finish registering.");
+      }
     });
 
     // If server returned validation errors, jump directly to the step holding the first error

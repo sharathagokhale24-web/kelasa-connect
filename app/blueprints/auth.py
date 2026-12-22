@@ -103,7 +103,13 @@ def register_worker():
         phone = clean_phone(request.form.get("phone"))
         password = request.form.get("password") or ""
         full_name = clean_text(request.form.get("full_name"), 100)
-        location_id = parse_positive_int(request.form.get("location_id"), 1, 100000)
+        location_raw = request.form.get("location_id")
+        from app.seed_defaults import DISTRICT_CENTERS, resolve_or_create_location
+        location, loc_err = resolve_or_create_location(
+            location_raw,
+            request.form.get("custom_area"),
+            request.form.get("custom_district"),
+        )
         max_travel_km = parse_positive_int(request.form.get("max_travel_km"), 1, 100) or 15
         expected_wage = parse_wage(
             request.form.get("expected_daily_wage"),
@@ -129,9 +135,8 @@ def register_worker():
         if len(full_name) < 2:
             errors["full_name"] = "Please enter your full name."
 
-        location = db.session.get(Location, location_id) if location_id else None
-        if not location:
-            errors["location_id"] = "Please choose your home area."
+        if loc_err or not location:
+            errors["location_id"] = loc_err or "Please choose your home area."
 
         valid_skills = Skill.query.filter(Skill.skill_id.in_(selected_skill_ids), Skill.is_active.is_(True)).all() if selected_skill_ids else []
         if not valid_skills:
@@ -150,9 +155,11 @@ def register_worker():
             errors["consent"] = "Please confirm that you understand how your details are used."
 
         if errors:
+            db.session.rollback()
             return render_template(
                 "auth/register_worker.html",
                 locations=locations,
+                districts=list(DISTRICT_CENTERS.keys()),
                 skills=skills,
                 errors=errors,
                 form_data=form_data,
@@ -200,9 +207,11 @@ def register_worker():
         flash("Account created! Here are the best jobs matching your skills.", "success")
         return redirect(url_for("worker.dashboard"))
 
+    from app.seed_defaults import DISTRICT_CENTERS
     return render_template(
         "auth/register_worker.html",
         locations=locations,
+        districts=list(DISTRICT_CENTERS.keys()),
         skills=skills,
         errors={},
         form_data={"max_travel_km": "15", "availability_status": "available", "selected_skill_ids": []},
@@ -213,6 +222,9 @@ def register_worker():
 def register_employer():
     if current_user.is_authenticated:
         return _redirect_by_role(current_user)
+
+    from app.seed_defaults import DISTRICT_CENTERS, resolve_or_create_location
+    from app.services.verification import auto_verify_employer
 
     locations = Location.query.order_by(Location.district, Location.area_name).all()
     form_data = {"employer_type": "household"}
@@ -226,7 +238,11 @@ def register_employer():
         contact_name = clean_text(request.form.get("contact_name"), 100)
         org_name = clean_text(request.form.get("org_name"), 120)
         employer_type = request.form.get("employer_type", "household")
-        location_id = parse_positive_int(request.form.get("location_id"), 1, 100000)
+        location, loc_err = resolve_or_create_location(
+            request.form.get("location_id"),
+            request.form.get("custom_area"),
+            request.form.get("custom_district"),
+        )
         address = clean_text(request.form.get("address"), 255)
         consent = request.form.get("consent") == "on"
 
@@ -245,17 +261,18 @@ def register_employer():
         if employer_type not in ("household", "contractor", "business"):
             employer_type = "household"
 
-        location = db.session.get(Location, location_id) if location_id else None
-        if not location:
-            errors["location_id"] = "Please choose your area."
+        if loc_err or not location:
+            errors["location_id"] = loc_err or "Please choose your area."
 
         if not consent:
             errors["consent"] = "Please confirm that you understand how your details are used."
 
         if errors:
+            db.session.rollback()
             return render_template(
                 "auth/register_employer.html",
                 locations=locations,
+                districts=list(DISTRICT_CENTERS.keys()),
                 errors=errors,
                 form_data=form_data,
             ), 400
@@ -281,16 +298,23 @@ def register_employer():
             verification_status="pending",
         )
         db.session.add(employer)
-        log_activity("employer_registered", f"Employer {org_name or contact_name} registered (pending verification).", user_id=user.user_id)
+        db.session.flush()
+
+        verified, note = auto_verify_employer(employer, user)
+        log_activity("employer_registered", f"Employer {org_name or contact_name} registered ({employer.verification_status}).", user_id=user.user_id)
         db.session.commit()
 
         login_user(user)
-        flash("Account created! Our admin team will verify your account shortly. You can still post up to 2 jobs for review now.", "success")
+        if verified:
+            flash("Account created and automatically verified! You can post jobs right away.", "success")
+        else:
+            flash("Account created! A quick admin review is needed before your jobs go live (you can post up to 2 jobs now).", "info")
         return redirect(url_for("employer.dashboard"))
 
     return render_template(
         "auth/register_employer.html",
         locations=locations,
+        districts=list(DISTRICT_CENTERS.keys()),
         errors={},
         form_data=form_data,
     )

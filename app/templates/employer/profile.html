@@ -27,8 +27,12 @@
       <div class="form-group">
         <label class="form-label" for="ep-loc">Area</label>
         <select id="ep-loc" name="location_id" class="select" required>
-          {% for l in locations %}
-            <option value="{{ l.location_id }}" {% if employer.location_id == l.location_id %}selected{% endif %}>{{ l.localized_name(lang) }} ({{ l.district }})</option>
+          {% for district, group in locations|groupby('district') %}
+            <optgroup label="{{ district }}">
+              {% for l in group %}
+                <option value="{{ l.location_id }}" {% if employer.location_id == l.location_id %}selected{% endif %}>{{ l.localized_name(lang) }}</option>
+              {% endfor %}
+            </optgroup>
           {% endfor %}
         </select>
       </div>

@@ -175,6 +175,43 @@ def update_report(report_id: int):
     return redirect(url_for("admin.reports"))
 
 
+@admin_bp.route("/auto-screen", methods=["POST"])
+@role_required("admin")
+def auto_screen_pending():
+    """Batch-run automated trust checks across all pending employers and jobs."""
+    from app.services.verification import auto_screen_job, auto_verify_employer
+
+    emp_verified = 0
+    for emp in Employer.query.filter_by(verification_status="pending").all():
+        ok, _ = auto_verify_employer(emp, emp.user)
+        if ok:
+            emp_verified += 1
+    db.session.flush()
+
+    jobs_approved = 0
+    for job in Job.query.filter_by(status="pending_review").all():
+        approved, is_flagged, flag_reason = auto_screen_job(job, job.employer)
+        if approved:
+            job.status = "open" if job.workers_hired < job.workers_needed else "filled"
+            job.is_flagged = False
+            job.flag_reason = None
+            jobs_approved += 1
+        else:
+            job.is_flagged = is_flagged
+            job.flag_reason = flag_reason
+
+    log_activity(
+        "auto_screen_batch",
+        f"Auto-screened pending queue: {emp_verified} employers verified, {jobs_approved} jobs approved.",
+    )
+    db.session.commit()
+    flash(
+        f"Auto-check complete: {emp_verified} employer(s) verified and {jobs_approved} clean job(s) published. Remaining items need manual review.",
+        "success",
+    )
+    return redirect(url_for("admin.dashboard"))
+
+
 @admin_bp.route("/logs")
 @role_required("admin")
 def logs():

@@ -63,16 +63,6 @@ def dashboard():
     )
 
 
-def _check_suspicious_wage(daily_wage: float, skills: list[Skill]) -> tuple[bool, str | None]:
-    low = current_app.config.get("SUSPICIOUS_LOW_WAGE", 200)
-    high = current_app.config.get("SUSPICIOUS_HIGH_WAGE", 5000)
-    if daily_wage < low:
-        return True, f"Daily wage (₹{daily_wage:.0f}) is unusually low and needs admin review."
-    if daily_wage > high:
-        return True, f"Daily wage (₹{daily_wage:.0f}) is unusually high and needs admin review."
-    return False, None
-
-
 @employer_bp.route("/jobs/new", methods=["GET", "POST"])
 @role_required("employer")
 def post_job():
@@ -149,8 +139,6 @@ def post_job():
                 form_data=form_data,
             ), 400
 
-        is_flagged, flag_reason = _check_suspicious_wage(float(daily_wage), valid_skills)
-        initial_status = "open" if (employer.is_verified and not is_flagged) else "pending_review"
         expiry_days = current_app.config.get("DEFAULT_JOB_EXPIRY_DAYS", 30)
 
         job = Job(
@@ -163,26 +151,30 @@ def post_job():
             duration_days=duration_days,
             start_date=start_date,
             workers_needed=workers_needed,
-            status=initial_status,
-            is_flagged=is_flagged,
-            flag_reason=flag_reason,
+            status="pending_review",
             expires_at=max(start_date, date.today()) + timedelta(days=expiry_days),
         )
+        from app.services.verification import auto_screen_job
+        approved, is_flagged, flag_reason = auto_screen_job(job, employer)
+        job.status = "open" if approved else "pending_review"
+        job.is_flagged = is_flagged
+        job.flag_reason = flag_reason
+
         db.session.add(job)
         db.session.flush()
 
         for skill in valid_skills:
             db.session.add(JobSkill(job_id=job.job_id, skill_id=skill.skill_id))
 
-        log_activity("job_posted", f"Employer #{employer.employer_id} posted job #{job.job_id} ({initial_status}).")
+        log_activity("job_posted", f"Employer #{employer.employer_id} posted job #{job.job_id} ({job.status}).")
         db.session.commit()
 
-        if initial_status == "open":
-            flash("Job posted and is now live for nearby workers!", "success")
+        if approved:
+            flash("Job passed automatic safety checks and is now live for nearby workers!", "success")
         elif is_flagged:
-            flash("Job saved for quick admin review because the daily wage looks unusual.", "warning")
+            flash(f"Job held for quick admin review: {flag_reason}", "warning")
         else:
-            flash("Job submitted! Since your account is pending verification, it will go live after admin approval.", "info")
+            flash("Job submitted! It will go live once your account review finishes.", "info")
         return redirect(url_for("employer.job_detail", job_id=job.job_id))
 
     return render_template(
@@ -256,6 +248,10 @@ def edit_job(job_id: int):
     }
 
     if request.method == "POST":
+        form_data = request.form.to_dict(flat=True)
+        selected_ids = [int(sid) for sid in request.form.getlist("skill_ids") if str(sid).isdigit()]
+        form_data["selected_skill_ids"] = selected_ids
+
         title = clean_text(request.form.get("title"), 120)
         description = clean_text(request.form.get("description"), 1500)
         location_id = parse_positive_int(request.form.get("location_id"), 1, 100000)
@@ -264,11 +260,24 @@ def edit_job(job_id: int):
         duration_days = parse_positive_int(request.form.get("duration_days"), 1, 365)
         workers_needed = parse_positive_int(request.form.get("workers_needed"), max(1, int(job.workers_hired)), 500)
         start_date = parse_iso_date(request.form.get("start_date")) or job.start_date
-        selected_ids = [int(sid) for sid in request.form.getlist("skill_ids") if str(sid).isdigit()]
 
-        if len(title) < 3 or not location_id or daily_wage is None or duration_days is None or workers_needed is None or not selected_ids:
-            flash("Please check all required fields. Workers needed cannot be less than already hired.", "danger")
-            return render_template("employer/job_form.html", job=job, locations=locations, skills=skills, errors={}, form_data=request.form), 400
+        errors = {}
+        if len(title) < 3:
+            errors["title"] = "Please enter a clear job title (at least 3 characters)."
+        valid_skills = Skill.query.filter(Skill.skill_id.in_(selected_ids), Skill.is_active.is_(True)).all() if selected_ids else []
+        if not valid_skills:
+            errors["skill_ids"] = "Please select at least one required skill."
+        if not location_id or not db.session.get(Location, location_id):
+            errors["location_id"] = "Please choose the work area."
+        if daily_wage is None:
+            errors["daily_wage"] = "Please enter a valid daily wage (₹100 to ₹50,000)."
+        if duration_days is None:
+            errors["duration_days"] = "Duration must be between 1 and 365 days."
+        if workers_needed is None:
+            errors["workers_needed"] = f"Workers needed must be between {max(1, int(job.workers_hired))} and 500."
+
+        if errors:
+            return render_template("employer/job_form.html", job=job, locations=locations, skills=skills, errors=errors, form_data=form_data), 400
 
         job.title = title
         job.description = description or None
@@ -278,18 +287,30 @@ def edit_job(job_id: int):
         job.duration_days = duration_days
         job.workers_needed = workers_needed
         job.start_date = start_date
-        if job.status == "filled" and job.workers_needed > job.workers_hired:
-            job.status = "open" if employer.is_verified else "pending_review"
-        elif job.status == "open" and job.workers_hired >= job.workers_needed:
-            job.status = "filled"
+
+        # Re-screen edited content so clean jobs stay live and scams get flagged.
+        from app.services.verification import auto_screen_job
+        approved, is_flagged, flag_reason = auto_screen_job(job, employer)
+        job.is_flagged = is_flagged
+        job.flag_reason = flag_reason
+        if job.status not in ("closed", "removed"):
+            if not approved:
+                job.status = "pending_review"
+            elif job.workers_hired >= job.workers_needed:
+                job.status = "filled"
+            else:
+                job.status = "open"
 
         JobSkill.query.filter_by(job_id=job.job_id).delete()
-        for skill in Skill.query.filter(Skill.skill_id.in_(selected_ids)).all():
+        for skill in valid_skills:
             db.session.add(JobSkill(job_id=job.job_id, skill_id=skill.skill_id))
 
-        log_activity("job_edited", f"Employer #{employer.employer_id} edited job #{job.job_id}.")
+        log_activity("job_edited", f"Employer #{employer.employer_id} edited job #{job.job_id} ({job.status}).")
         db.session.commit()
-        flash("Job updated successfully.", "success")
+        if is_flagged:
+            flash(f"Job updated and held for admin review: {flag_reason}", "warning")
+        else:
+            flash("Job updated successfully.", "success")
         return redirect(url_for("employer.job_detail", job_id=job.job_id))
 
     return render_template("employer/job_form.html", job=job, locations=locations, skills=skills, errors={}, form_data=form_data)

@@ -29,7 +29,7 @@
     <div class="meta-list">
       <span class="meta-item">💰 <strong>₹{{ job.daily_wage|int }}/{{ t('per_day') }}</strong></span>
       <span class="meta-item">📍 {{ job.location.localized_name(lang) }}</span>
-      <span class="meta-item">📅 {{ job.duration_days }} {{ t('days') }}</span>
+      <span class="meta-item">📅 {{ job.duration_days }} {{ 'day' if (job.duration_days == 1 and lang == 'en') else t('days') }}</span>
       <span class="meta-item">👥 <strong>{{ job.workers_hired }} / {{ job.workers_needed }}</strong> hired</span>
     </div>
   </div>

@@ -40,10 +40,14 @@
         <label class="form-label" for="j-loc">Work area (public)</label>
         <select id="j-loc" name="location_id" class="select" required>
           <option value="">Choose locality...</option>
-          {% for l in locations %}
-            <option value="{{ l.location_id }}" {% if form_data.get('location_id')|string == l.location_id|string %}selected{% endif %}>
-              {{ l.localized_name(lang) }} — {{ l.district }}
-            </option>
+          {% for district, group in locations|groupby('district') %}
+            <optgroup label="{{ district }}">
+              {% for l in group %}
+                <option value="{{ l.location_id }}" {% if form_data.get('location_id')|string == l.location_id|string %}selected{% endif %}>
+                  {{ l.localized_name(lang) }}
+                </option>
+              {% endfor %}
+            </optgroup>
           {% endfor %}
         </select>
         {% if errors.get('location_id') %}<span class="form-error">{{ errors.get('location_id') }}</span>{% endif %}

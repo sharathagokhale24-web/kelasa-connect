@@ -4,8 +4,19 @@
 
 {% block content %}
 <div class="stack-lg">
-  <h1>🛡️ {{ t('admin_panel') }}</h1>
+  <div class="row-between">
+    <h1 style="margin:0;">🛡️ {{ t('admin_panel') }}</h1>
+    <form method="post" action="{{ url_for('admin.auto_screen_pending') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-blue btn-sm">⚡ Auto-Screen Pending</button>
+    </form>
+  </div>
   {% include "admin/_nav.html" %}
+
+  <div class="alert alert-info">
+    <span>⚡</span>
+    <span><strong>Automatic mode is ON:</strong> clean employers and jobs are verified and published automatically. This queue shows only <strong>flagged accounts, suspicious jobs, and user reports</strong> that need human review.</span>
+  </div>
 
   <div class="grid-4">
     <div class="stat-tile"><div class="stat-value">{{ stats.workers }}</div><div class="stat-label">Workers</div></div>
