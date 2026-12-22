@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji %}
+{% block title %}{{ t('home') }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <section class="hero">
+    <div class="hero-layout">
+      <div>
+        <h1>{{ t('hero_title') }}</h1>
+        <p class="hero-sub">{{ t('hero_subtitle') }}</p>
+
+        <div class="role-cta-grid">
+          <a href="{{ url_for('auth.register_worker') }}" class="role-cta worker">
+            <span class="role-cta-icon" aria-hidden="true">👷</span>
+            <span>
+              <span class="role-cta-title">{{ t('need_work') }}</span>
+              <span class="role-cta-sub">{% if lang == 'kn' %}I Need Work · ನೋಂದಣಿ{% else %}ನನಗೆ ಕೆಲಸ ಬೇಕು · Register free{% endif %}</span>
+            </span>
+          </a>
+          <a href="{{ url_for('auth.register_employer') }}" class="role-cta employer">
+            <span class="role-cta-icon" aria-hidden="true">🏠</span>
+            <span>
+              <span class="role-cta-title">{{ t('need_workers') }}</span>
+              <span class="role-cta-sub">{% if lang == 'kn' %}I Need Workers · ಕೆಲಸ ಹಾಕಿ{% else %}ನನಗೆ ಕೆಲಸಗಾರರು ಬೇಕು · Post a job{% endif %}</span>
+            </span>
+          </a>
+        </div>
+
+        <div class="row-wrap">
+          <span class="muted small">{{ t('already_registered') }}</span>
+          <a href="{{ url_for('auth.login') }}" class="btn btn-outline btn-sm">🔑 {{ t('login') }}</a>
+          <a href="{{ url_for('main.jobs') }}" class="btn btn-soft-green btn-sm">🔍 {{ t('browse_all_jobs') }}</a>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="trust-stats">
+          <div class="stat-tile">
+            <div class="stat-value">{{ stats.open_jobs }}</div>
+            <div class="stat-label">{{ t('stat_open_jobs') }}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value blue">{{ stats.workers }}</div>
+            <div class="stat-label">{{ t('stat_workers') }}</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-value amber">{{ stats.verified_employers }}</div>
+            <div class="stat-label">{{ t('stat_verified_emp') }}</div>
+          </div>
+        </div>
+        <div class="alert alert-warning">
+          <span>🛡️</span>
+          <span>{{ t('scam_warning') }}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="row-between" style="margin-bottom: 0.75rem;">
+      <h2>{{ t('popular_skills') }}</h2>
+      <a href="{{ url_for('main.jobs') }}" class="small"><strong>{{ t('see_all_jobs') }} →</strong></a>
+    </div>
+    <div class="skill-showcase-grid">
+      {% for skill in skills %}
+        <a href="{{ url_for('main.jobs', skill_id=skill.skill_id) }}" class="skill-showcase-tile">
+          <span class="skill-icon-box" aria-hidden="true">{{ skill_emoji(skill.icon) }}</span>
+          <span>{{ skill.localized_name(lang) }}</span>
+        </a>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section>
+    <h2 style="margin-bottom: 0.75rem;">{{ t('how_it_works') }}</h2>
+    <div class="grid-3">
+      <div class="card stack-sm">
+        <span class="badge badge-green" style="width: fit-content;">1 · 📱</span>
+        <h3>{{ t('step1_title') }}</h3>
+        <p class="muted small" style="margin: 0;">{{ t('step1_desc') }}</p>
+      </div>
+      <div class="card stack-sm">
+        <span class="badge badge-blue" style="width: fit-content;">2 · 🎯</span>
+        <h3>{{ t('step2_title') }}</h3>
+        <p class="muted small" style="margin: 0;">{{ t('step2_desc') }}</p>
+      </div>
+      <div class="card stack-sm">
+        <span class="badge badge-amber" style="width: fit-content;">3 · 🔒</span>
+        <h3>{{ t('step3_title') }}</h3>
+        <p class="muted small" style="margin: 0;">{{ t('step3_desc') }}</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}

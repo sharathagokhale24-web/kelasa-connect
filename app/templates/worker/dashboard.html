@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji, match_badge %}
+{% block title %}{{ t('dashboard') }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <div class="card row-between">
+    <div>
+      <h1 style="font-size: 1.6rem; margin-bottom: 0.15rem;">Namaskara, {{ worker.full_name }}</h1>
+      <p class="muted small" style="margin: 0;">
+        📍 {{ worker.location.localized_name(lang) }} · Max {{ worker.max_travel_km }} km · Expected ₹{{ worker.expected_daily_wage|int }}/{{ t('per_day') }}
+        {% if avg_rating %} · ⭐ {{ avg_rating }}/5{% endif %}
+      </p>
+    </div>
+    <button type="button" id="availability-toggle"
+            class="availability-btn {% if worker.availability_status == 'available' %}is-available{% else %}is-busy{% endif %}"
+            data-status="{{ worker.availability_status }}"
+            data-label-available="{{ t('available_now') }}"
+            data-label-busy="{{ t('currently_busy') }}">
+      <span class="status-dot"></span>
+      <span data-avail-label>{{ t('available_now') if worker.availability_status == 'available' else t('currently_busy') }}</span>
+    </button>
+  </div>
+
+  <!-- Quick Status Tiles -->
+  <div class="grid-4">
+    <a href="{{ url_for('worker.applications', status='pending') }}" class="stat-tile" style="text-decoration:none;">
+      <div class="stat-value amber">{{ counts.pending }}</div>
+      <div class="stat-label">⏳ {{ t('status_pending') }}</div>
+    </a>
+    <a href="{{ url_for('worker.applications', status='accepted') }}" class="stat-tile" style="text-decoration:none;">
+      <div class="stat-value">{{ counts.accepted }}</div>
+      <div class="stat-label">✅ {{ t('status_accepted') }}</div>
+    </a>
+    <a href="{{ url_for('worker.applications', status='rejected') }}" class="stat-tile" style="text-decoration:none;">
+      <div class="stat-value" style="color: var(--red);">{{ counts.rejected }}</div>
+      <div class="stat-label">❌ {{ t('status_rejected') }}</div>
+    </a>
+    <a href="{{ url_for('worker.applications', status='invitations') }}" class="stat-tile" style="text-decoration:none;">
+      <div class="stat-value blue">{{ counts.invitations }}</div>
+      <div class="stat-label">🎉 Job Offers</div>
+    </a>
+  </div>
+
+  {% if counts.invitations %}
+    <div class="alert alert-info row-between">
+      <span>🎉 <strong>You have {{ counts.invitations }} new job offer{{ 's' if counts.invitations != 1 else '' }} from employers!</strong></span>
+      <a href="{{ url_for('worker.applications', status='invitations') }}" class="btn btn-blue btn-sm">Open Offers</a>
+    </div>
+  {% endif %}
+
+  <!-- Ranked Jobs For You -->
+  <section class="stack">
+    <div class="row-between">
+      <h2 style="margin: 0;">🎯 {{ t('jobs_for_you') }}</h2>
+      <div class="row-wrap">
+        <a href="{{ url_for('worker.jobs_for_you') }}" class="btn btn-soft-green btn-sm">See All Matches</a>
+        <a href="{{ url_for('main.jobs') }}" class="btn btn-outline btn-sm">{{ t('see_all_jobs') }}</a>
+      </div>
+    </div>
+
+    {% if recommended %}
+      <div class="grid-2">
+        {% for job, m in recommended %}
+          <article class="card card-hover job-card">
+            <div class="row-between">
+              <div class="row-wrap">
+                {% for sk in job.skills %}
+                  <span class="badge badge-slate">{{ skill_emoji(sk.icon) }} {{ sk.localized_name(lang) }}</span>
+                {% endfor %}
+              </div>
+              {{ match_badge(m, t) }}
+            </div>
+            <div>
+              <h3 style="margin-bottom: 0.15rem;"><a href="{{ url_for('main.job_detail', job_id=job.job_id) }}" style="color: var(--text);">{{ job.title }}</a></h3>
+              <div class="small muted">
+                📍 {{ job.location.localized_name(lang) }} · {{ t('about_km', km=m.distance_km) }} · 📅 {{ job.duration_days }} {{ t('days') }}
+              </div>
+            </div>
+            <div class="row-between" style="margin-top: auto; padding-top: 0.5rem; border-top: 1px solid var(--border);">
+              <div class="wage-pill">₹{{ job.daily_wage|int }} <span>/ {{ t('per_day') }}</span></div>
+              <a href="{{ url_for('main.job_detail', job_id=job.job_id) }}" class="btn btn-green btn-sm">{{ t('view_job') }} →</a>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="card" style="text-align: center; padding: 2rem;">
+        <p class="muted">{{ t('no_jobs_found') }}</p>
+        <div class="row-wrap" style="justify-content: center;">
+          <a href="{{ url_for('main.jobs') }}" class="btn btn-green btn-sm">{{ t('browse_all_jobs') }}</a>
+          <a href="{{ url_for('worker.profile') }}" class="btn btn-outline btn-sm">Update Skills / Distance</a>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

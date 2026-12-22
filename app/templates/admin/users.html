@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Admin · Users{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h1>Users Management</h1>
+  {% include "admin/_nav.html" %}
+
+  <div class="filter-chips">
+    {% for k in ('all', 'worker', 'employer', 'admin') %}
+      <a href="{{ url_for('admin.users', role=k) }}" class="chip {% if role == k %}active{% endif %}">{{ k|title }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td class="tabular">#{{ u.user_id }}</td>
+            <td><strong>{{ u.display_name }}</strong></td>
+            <td class="tabular">{{ u.phone }}</td>
+            <td><span class="badge badge-slate">{{ u.role|title }}</span></td>
+            <td>
+              {% if u.is_deleted %}<span class="badge badge-slate">Deleted</span>
+              {% elif u.is_active_account %}<span class="badge badge-green">Active</span>
+              {% else %}<span class="badge badge-red">Suspended</span>{% endif %}
+            </td>
+            <td>
+              {% if not u.is_deleted and u.user_id != current_user.user_id %}
+                <form method="post" action="{{ url_for('admin.toggle_user_active', user_id=u.user_id) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm {% if u.is_active_account %}btn-soft-danger{% else %}btn-green{% endif %}">
+                    {{ 'Suspend' if u.is_active_account else 'Reactivate' }}
+                  </button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

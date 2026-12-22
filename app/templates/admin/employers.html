@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Admin · Employers{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h1>Employers Verification</h1>
+  {% include "admin/_nav.html" %}
+
+  <div class="filter-chips">
+    {% for k in ('all', 'pending', 'verified', 'rejected') %}
+      <a href="{{ url_for('admin.employers', status=k) }}" class="chip {% if status == k %}active{% endif %}">{{ k|title }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Employer</th><th>Type</th><th>Area</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for emp in employers %}
+          <tr>
+            <td><strong>{{ emp.display_title }}</strong><br><span class="xs muted">{{ emp.contact_name }}</span></td>
+            <td>{{ emp.employer_type|title }}</td>
+            <td>{{ emp.location.area_name }}</td>
+            <td class="tabular">{{ emp.user.phone }}</td>
+            <td>
+              {% if emp.verification_status == 'verified' %}<span class="badge badge-green">✔ Verified</span>
+              {% elif emp.verification_status == 'rejected' %}<span class="badge badge-red">❌ Rejected</span>
+              {% else %}<span class="badge badge-amber">⏳ Pending</span>{% endif %}
+            </td>
+            <td>
+              <div class="row-wrap">
+                {% if emp.verification_status != 'verified' %}
+                  <form method="post" action="{{ url_for('admin.verify_employer', employer_id=emp.employer_id, action='verify') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-green btn-sm">Verify</button>
+                  </form>
+                {% endif %}
+                {% if emp.verification_status != 'rejected' %}
+                  <form method="post" action="{{ url_for('admin.verify_employer', employer_id=emp.employer_id, action='reject') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-soft-danger btn-sm">Reject</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">No employers found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

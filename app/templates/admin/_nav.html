@@ -1,0 +1,9 @@
+<div class="tab-bar" role="navigation" aria-label="Admin sections">
+  <a href="{{ url_for('admin.dashboard') }}" class="tab-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">Overview</a>
+  <a href="{{ url_for('admin.employers') }}" class="tab-link {% if request.endpoint == 'admin.employers' %}active{% endif %}">Employers</a>
+  <a href="{{ url_for('admin.jobs') }}" class="tab-link {% if request.endpoint == 'admin.jobs' %}active{% endif %}">Jobs</a>
+  <a href="{{ url_for('admin.users') }}" class="tab-link {% if request.endpoint == 'admin.users' %}active{% endif %}">Users</a>
+  <a href="{{ url_for('admin.applications') }}" class="tab-link {% if request.endpoint == 'admin.applications' %}active{% endif %}">Applications</a>
+  <a href="{{ url_for('admin.reports') }}" class="tab-link {% if request.endpoint == 'admin.reports' %}active{% endif %}">Reports</a>
+  <a href="{{ url_for('admin.logs') }}" class="tab-link {% if request.endpoint == 'admin.logs' %}active{% endif %}">Activity Log</a>
+</div>

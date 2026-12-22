@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji, status_badge, match_badge %}
+{% block title %}{{ job.title }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack-lg" style="margin: 0 auto;">
+  <div class="row-between">
+    <a href="{{ url_for('main.jobs') }}" class="btn btn-outline btn-sm">← Back to Jobs</a>
+    {{ status_badge(job.status, t) }}
+  </div>
+
+  <article class="card stack">
+    <div class="row-wrap">
+      {% for sk in job.skills %}
+        <span class="badge badge-slate">{{ skill_emoji(sk.icon) }} {{ sk.localized_name(lang) }}</span>
+      {% endfor %}
+      {% if match %}{{ match_badge(match, t) }}{% endif %}
+    </div>
+
+    <div>
+      <h1>{{ job.title }}</h1>
+      <p class="muted" style="margin: 0;">
+        Posted by <strong>{{ job.employer.display_title }}</strong>
+        {% if job.employer.is_verified %}
+          <span class="badge badge-green">✔ {{ t('verified') }}</span>
+        {% else %}
+          <span class="badge badge-amber">⏳ {{ t('pending_verification') }}</span>
+        {% endif %}
+        {% if employer_avg_rating %}
+          <span class="badge badge-slate">⭐ {{ employer_avg_rating }}/5 ({{ employer_review_count }})</span>
+        {% endif %}
+      </p>
+    </div>
+
+    <div class="grid-2">
+      <div class="card" style="background: var(--green-soft); border-color: var(--green-border);">
+        <div class="small muted">Daily Wage</div>
+        <div class="wage-pill" style="font-size: 1.65rem;">₹{{ job.daily_wage|int }} <span>/ {{ t('per_day') }}</span></div>
+      </div>
+      <div class="card" style="background: var(--surface-muted);">
+        <div class="small muted">Schedule & Team</div>
+        <div style="font-weight: 700;">
+          📅 {{ job.duration_days }} {{ t('days') }}
+          {% if job.start_date %} · Starts {{ job.start_date.strftime('%d %b %Y') }}{% endif %}
+        </div>
+        <div class="small muted">👥 {{ job.workers_needed }} {{ t('workers_needed') }} ({{ job.workers_hired }} {{ t('hired') }})</div>
+      </div>
+    </div>
+
+    <div>
+      <h3>📍 Location</h3>
+      <p style="margin: 0;">
+        <strong>{{ job.location.localized_name(lang) }}</strong>, {{ job.location.district }}
+        {% if distance_km is not none %} · <span class="muted">{{ t('about_km', km=distance_km) }}</span>{% endif %}
+      </p>
+    </div>
+
+    {% if job.description %}
+      <div>
+        <h3>Work Description</h3>
+        <p style="margin: 0; white-space: pre-line;">{{ job.description }}</p>
+      </div>
+    {% endif %}
+
+    <!-- Transparent match breakdown -->
+    {% if match %}
+      <div class="card" style="background: var(--surface-muted);">
+        <div class="row-between" style="margin-bottom: 0.7rem;">
+          <h3 style="margin: 0;">🎯 {{ t('why_matches') }}</h3>
+          <strong class="tabular" style="font-size: 1.15rem; color: var(--green);">{{ match.score }} / 100</strong>
+        </div>
+        <div class="match-bar-grid">
+          <div>
+            <div class="match-meter-head"><span>{{ t('factor_skill') }}</span><span class="tabular">{{ match.skill_pts }} / 40</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width: {{ (match.skill_pts / 40 * 100)|round }}%"></div></div>
+          </div>
+          <div>
+            <div class="match-meter-head"><span>{{ t('factor_location') }}</span><span class="tabular">{{ match.location_pts }} / 30</span></div>
+            <div class="progress-track"><div class="progress-fill blue" style="width: {{ (match.location_pts / 30 * 100)|round }}%"></div></div>
+          </div>
+          <div>
+            <div class="match-meter-head"><span>{{ t('factor_availability') }}</span><span class="tabular">{{ match.availability_pts }} / 15</span></div>
+            <div class="progress-track"><div class="progress-fill amber" style="width: {{ (match.availability_pts / 15 * 100)|round }}%"></div></div>
+          </div>
+          <div>
+            <div class="match-meter-head"><span>{{ t('factor_wage') }}</span><span class="tabular">{{ match.wage_pts }} / 15</span></div>
+            <div class="progress-track"><div class="progress-fill" style="width: {{ (match.wage_pts / 15 * 100)|round }}%"></div></div>
+          </div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- SERVER-SIDE CONTACT MASKING: phone & exact address are ONLY rendered when reveal_contact is True -->
+    {% if reveal_contact %}
+      <div class="contact-box stack-sm">
+        <h3 style="margin: 0; color: var(--green-dark);">✅ Contact Details Unlocked</h3>
+        <div><strong>Employer:</strong> {{ job.employer.contact_name }}{% if job.employer.org_name %} ({{ job.employer.org_name }}){% endif %}</div>
+        <div><strong>Phone:</strong> <a href="tel:{{ employer_phone }}" class="tabular"><strong>📞 {{ employer_phone }}</strong></a></div>
+        {% if exact_address %}
+          <div><strong>Site address:</strong> {{ exact_address }}</div>
+        {% endif %}
+        <div class="row-wrap" style="margin-top: 0.4rem;">
+          <a href="tel:{{ employer_phone }}" class="btn btn-green btn-sm">📞 {{ t('call_now') }}</a>
+          <a href="https://wa.me/91{{ employer_phone }}?text={{ ('Namaskara, I am contacting regarding your Kelasa Connect job: ' ~ job.title)|urlencode }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">💬 {{ t('whatsapp') }}</a>
+          {% if current_user.is_authenticated and current_user.role == 'worker' and current_user.worker_profile.emergency_contact_phone %}
+            <a href="https://wa.me/91{{ current_user.worker_profile.emergency_contact_phone }}?text={{ ('Safety share - Going for job: ' ~ job.title ~ ' at ' ~ (exact_address or job.location.area_name) ~ ', Employer phone: ' ~ employer_phone)|urlencode }}" target="_blank" rel="noopener" class="btn btn-soft-green btn-sm">🛡️ {{ t('share_family') }}</a>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="locked-box">
+        🔒 <strong>Phone number & exact site address are hidden.</strong> {{ t('contact_hidden_note') }}
+      </div>
+    {% endif %}
+
+    <div class="alert alert-warning">
+      <span>⚠️</span>
+      <span>{{ t('scam_warning') }}</span>
+    </div>
+
+    <!-- Action Area -->
+    {% if current_user.is_authenticated and current_user.role == 'worker' %}
+      {% if application and application.status == 'pending' and application.initiated_by == 'worker' %}
+        <div class="row-between">
+          <span class="badge badge-amber">⏳ You already applied · waiting for employer</span>
+          <form method="post" action="{{ url_for('worker.withdraw_application', app_id=application.application_id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline btn-sm" data-confirm="Withdraw your application?">{{ t('withdraw') }}</button>
+          </form>
+        </div>
+      {% elif application and application.status == 'pending' and application.initiated_by == 'employer' %}
+        <div class="card" style="background: var(--blue-soft); border-color: var(--blue-border);">
+          <p><strong>🎉 You were invited to this job!</strong> {% if application.message %}<br><span class="small">"{{ application.message }}"</span>{% endif %}</p>
+          <div class="row-wrap">
+            <form method="post" action="{{ url_for('worker.respond_invitation', app_id=application.application_id, decision='accept') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-green">✔ {{ t('accept') }}</button>
+            </form>
+            <form method="post" action="{{ url_for('worker.respond_invitation', app_id=application.application_id, decision='reject') }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-outline">{{ t('reject') }}</button>
+            </form>
+          </div>
+        </div>
+      {% elif application and application.status == 'accepted' %}
+        <div class="badge badge-green" style="width: fit-content;">✅ You are accepted for this job!</div>
+      {% elif job.is_open_for_applications %}
+        <form method="post" action="{{ url_for('worker.apply_job', job_id=job.job_id) }}" class="stack-sm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-group">
+            <label class="form-label" for="apply-msg">Short note to employer (optional)</label>
+            <input id="apply-msg" type="text" name="message" maxlength="255" class="input" placeholder="e.g., I have 4 years experience and can start tomorrow.">
+          </div>
+          <button type="submit" class="btn btn-green btn-lg btn-block">✔ {{ t('apply_now') }}</button>
+        </form>
+      {% endif %}
+
+      <details style="margin-top: 0.4rem;">
+        <summary class="small muted" style="cursor: pointer; font-weight: 700;">🚩 {{ t('report_job') }}</summary>
+        <form method="post" action="{{ url_for('worker.report_job', job_id=job.job_id) }}" class="stack-sm" style="margin-top: 0.75rem;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="reason" class="select" required>
+            <option value="asked_for_money">Employer asked for money / advance fee</option>
+            <option value="fake_job">Fake or misleading job</option>
+            <option value="wrong_information">Wrong wage or wrong location</option>
+            <option value="harassment">Harassment or unsafe behavior</option>
+            <option value="other">Other problem</option>
+          </select>
+          <input type="text" name="details" maxlength="500" class="input" placeholder="Short details (optional)">
+          <button type="submit" class="btn btn-soft-danger btn-sm">Submit Report</button>
+        </form>
+      </details>
+    {% elif not current_user.is_authenticated %}
+      <div class="row-wrap">
+        <a href="{{ url_for('auth.login') }}" class="btn btn-green btn-lg">🔑 Login to Apply</a>
+        <a href="{{ url_for('auth.register_worker') }}" class="btn btn-outline btn-lg">👷 New Worker? Register</a>
+      </div>
+    {% endif %}
+  </article>
+</div>
+{% endblock %}

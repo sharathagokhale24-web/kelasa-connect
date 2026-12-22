@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import status_badge %}
+{% block title %}Admin Overview{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h1>🛡️ {{ t('admin_panel') }}</h1>
+  {% include "admin/_nav.html" %}
+
+  <div class="grid-4">
+    <div class="stat-tile"><div class="stat-value">{{ stats.workers }}</div><div class="stat-label">Workers</div></div>
+    <div class="stat-tile"><div class="stat-value blue">{{ stats.employers }}</div><div class="stat-label">Employers</div></div>
+    <div class="stat-tile"><div class="stat-value">{{ stats.open_jobs }}</div><div class="stat-label">Open Jobs</div></div>
+    <div class="stat-tile"><div class="stat-value amber">{{ stats.pending_employers }}</div><div class="stat-label">To Verify</div></div>
+    <div class="stat-tile"><div class="stat-value amber">{{ stats.pending_jobs }}</div><div class="stat-label">Pending Jobs</div></div>
+    <div class="stat-tile"><div class="stat-value" style="color: var(--red);">{{ stats.open_reports }}</div><div class="stat-label">Open Reports</div></div>
+    <div class="stat-tile"><div class="stat-value">{{ stats.accepted_apps }}</div><div class="stat-label">Hires Confirmed</div></div>
+  </div>
+
+  <section class="stack-sm">
+    <h2>Employers Waiting for Verification</h2>
+    {% if pending_employers %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Type</th><th>Area</th><th>Phone</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for emp in pending_employers %}
+              <tr>
+                <td><strong>{{ emp.display_title }}</strong><br><span class="xs muted">{{ emp.contact_name }}</span></td>
+                <td>{{ emp.employer_type|title }}</td>
+                <td>{{ emp.location.area_name }}</td>
+                <td class="tabular">{{ emp.user.phone }}</td>
+                <td>
+                  <div class="row-wrap">
+                    <form method="post" action="{{ url_for('admin.verify_employer', employer_id=emp.employer_id, action='verify') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-green btn-sm">✔ Verify</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.verify_employer', employer_id=emp.employer_id, action='reject') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-soft-danger btn-sm">Reject</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card muted small">All employers are verified. 🎉</div>
+    {% endif %}
+  </section>
+
+  <section class="stack-sm">
+    <h2>Jobs Waiting for Approval</h2>
+    {% if pending_jobs %}
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Job</th><th>Employer</th><th>Wage</th><th>Notes</th><th>Action</th></tr></thead>
+          <tbody>
+            {% for job in pending_jobs %}
+              <tr>
+                <td><a href="{{ url_for('main.job_detail', job_id=job.job_id) }}"><strong>{{ job.title }}</strong></a><br><span class="xs muted">{{ job.location.area_name }}</span></td>
+                <td>{{ job.employer.display_title }}</td>
+                <td class="tabular">₹{{ job.daily_wage|int }}/day</td>
+                <td class="xs">{% if job.is_flagged %}<span class="badge badge-red">{{ job.flag_reason }}</span>{% else %}New unverified employer{% endif %}</td>
+                <td>
+                  <div class="row-wrap">
+                    <form method="post" action="{{ url_for('admin.moderate_job', job_id=job.job_id, action='approve') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-green btn-sm">Approve</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.moderate_job', job_id=job.job_id, action='remove') }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-soft-danger btn-sm">Remove</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="card muted small">No jobs waiting for review.</div>
+    {% endif %}
+  </section>
+
+  <section class="stack-sm">
+    <div class="row-between">
+      <h2 style="margin:0;">Recent Activity</h2>
+      <a href="{{ url_for('admin.logs') }}" class="small">View all →</a>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Time (UTC)</th><th>Action</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for log in recent_logs %}
+            <tr>
+              <td class="xs tabular">{{ log.created_at.strftime('%d %b %H:%M') }}</td>
+              <td><span class="badge badge-slate">{{ log.action }}</span></td>
+              <td class="small">{{ log.details }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

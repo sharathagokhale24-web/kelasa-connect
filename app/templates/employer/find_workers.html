@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji %}
+{% block title %}{{ t('find_workers') }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h1>🔍 {{ t('find_workers') }}</h1>
+
+  <form method="get" class="card">
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label" for="fw-skill">Skill</label>
+        <select id="fw-skill" name="skill_id" class="select">
+          <option value="">All skills</option>
+          {% for s in skills %}
+            <option value="{{ s.skill_id }}" {% if filters.skill_id == s.skill_id %}selected{% endif %}>{{ s.localized_name(lang) }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="fw-loc">Area</label>
+        <select id="fw-loc" name="location_id" class="select">
+          <option value="">All areas</option>
+          {% for l in locations %}
+            <option value="{{ l.location_id }}" {% if filters.location_id == l.location_id %}selected{% endif %}>{{ l.localized_name(lang) }} ({{ l.district }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group" style="justify-content: flex-end;">
+        <label class="row-wrap small" style="cursor: pointer; min-height: 48px;">
+          <input type="checkbox" name="available_only" value="1" {% if filters.available_only %}checked{% endif %} style="width: 18px; height: 18px;">
+          <span><strong>Available right now only</strong></span>
+        </label>
+      </div>
+    </div>
+    <div class="row-wrap" style="justify-content: flex-end; margin-top: 0.75rem;">
+      <a href="{{ url_for('employer.find_workers') }}" class="btn btn-outline btn-sm">{{ t('reset') }}</a>
+      <button type="submit" class="btn btn-blue btn-sm">Filter Workers</button>
+    </div>
+  </form>
+
+  {% if workers %}
+    <div class="grid-2">
+      {% for w in workers %}
+        <article class="card stack-sm">
+          <div class="row-between">
+            <strong>{{ w.full_name }}</strong>
+            {% if w.availability_status == 'available' %}
+              <span class="badge badge-green">● Available</span>
+            {% else %}
+              <span class="badge badge-amber">⏳ Busy</span>
+            {% endif %}
+          </div>
+          <div class="small muted">
+            📍 {{ w.location.localized_name(lang) }} · Max {{ w.max_travel_km }} km · Expected ₹{{ w.expected_daily_wage|int }}/day
+          </div>
+          <div class="row-wrap">
+            {% for link in w.skill_links %}
+              <span class="badge badge-slate">{{ skill_emoji(link.skill.icon) }} {{ link.skill.localized_name(lang) }} ({{ link.years_experience }}y)</span>
+            {% endfor %}
+          </div>
+          {% if w.bio %}<p class="small muted" style="margin: 0;">{{ w.bio }}</p>{% endif %}
+          <div class="xs muted">🔒 Phone hidden until worker accepts your invitation.</div>
+          {% if open_jobs %}
+            <form method="post" class="row-wrap" onsubmit="this.action='/employer/jobs/' + this.job_id.value + '/invite/{{ w.worker_id }}';">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <select name="job_id" class="select" style="flex: 1; min-height: 40px;" required>
+                {% for oj in open_jobs %}
+                  <option value="{{ oj.job_id }}">{{ oj.title }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-blue btn-sm">📩 {{ t('invite') }}</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('employer.post_job') }}" class="btn btn-outline btn-sm">Post an open job to invite</a>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card muted" style="text-align: center; padding: 2rem;">No workers matched your filters.</div>
+  {% endif %}
+</div>
+{% endblock %}

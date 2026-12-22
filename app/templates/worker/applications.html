@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import status_badge %}
+{% block title %}{{ t('applications') }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <div class="row-between">
+    <h1>📋 {{ t('applications') }}</h1>
+    <div class="filter-chips">
+      {% for key, label in [('all','All'), ('invitations','Job Offers'), ('pending','Waiting'), ('accepted','Accepted'), ('rejected','Not selected')] %}
+        <a href="{{ url_for('worker.applications', status=key) }}" class="chip {% if status_filter == key %}active{% endif %}">{{ label }}</a>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if items %}
+    <div class="stack">
+      {% for item in items %}
+        {% set app = item.app %}
+        {% set job = app.job %}
+        <article class="card stack-sm">
+          <div class="row-between">
+            <div>
+              <h3 style="margin-bottom: 0.15rem;">
+                <a href="{{ url_for('main.job_detail', job_id=job.job_id) }}" style="color: var(--text);">{{ job.title }}</a>
+              </h3>
+              <div class="small muted">
+                📍 {{ job.location.localized_name(lang) }} · ₹{{ job.daily_wage|int }}/{{ t('per_day') }} · {{ job.duration_days }} {{ t('days') }}
+                {% if app.initiated_by == 'employer' %}<span class="badge badge-blue">Employer Invitation</span>{% endif %}
+              </div>
+            </div>
+            {{ status_badge(app.status, t) }}
+          </div>
+
+          {% if app.message %}
+            <p class="small muted" style="margin: 0; font-style: italic;">"{{ app.message }}"</p>
+          {% endif %}
+
+          {% if item.reveal_contact %}
+            <div class="contact-box row-between">
+              <div>
+                <strong>✅ {{ job.employer.display_title }}</strong> · <span class="tabular">📞 {{ item.employer_phone }}</span>
+                {% if item.site_address %}<div class="small muted">Site: {{ item.site_address }}</div>{% endif %}
+              </div>
+              <div class="row-wrap">
+                <a href="tel:{{ item.employer_phone }}" class="btn btn-green btn-sm">📞 {{ t('call_now') }}</a>
+                <a href="https://wa.me/91{{ item.employer_phone }}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">💬 {{ t('whatsapp') }}</a>
+                {% if current_user.worker_profile.emergency_contact_phone %}
+                  <a href="https://wa.me/91{{ current_user.worker_profile.emergency_contact_phone }}?text={{ ('Safety share: ' ~ job.title ~ ' at ' ~ (item.site_address or job.location.area_name) ~ ', phone ' ~ item.employer_phone)|urlencode }}" target="_blank" rel="noopener" class="btn btn-soft-green btn-sm">🛡️ {{ t('share_family') }}</a>
+                {% endif %}
+              </div>
+            </div>
+
+            {% if not item.review_done %}
+              <details>
+                <summary class="small" style="cursor: pointer; font-weight: 700; color: var(--green);">⭐ Rate this employer</summary>
+                <form method="post" action="{{ url_for('worker.review_employer', app_id=app.application_id) }}" class="row-wrap" style="margin-top: 0.6rem;">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <select name="rating" class="select" style="width: auto;" required>
+                    <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+                    <option value="4">⭐⭐⭐⭐ (4)</option>
+                    <option value="3">⭐⭐⭐ (3)</option>
+                    <option value="2">⭐⭐ (2)</option>
+                    <option value="1">⭐ (1)</option>
+                  </select>
+                  <input type="text" name="comment" class="input" style="flex: 1; min-width: 180px;" maxlength="255" placeholder="Optional feedback (e.g. paid on time)">
+                  <button type="submit" class="btn btn-green btn-sm">Save Rating</button>
+                </form>
+              </details>
+            {% else %}
+              <span class="xs muted">⭐ You rated this employer.</span>
+            {% endif %}
+          {% elif app.status == 'pending' and app.initiated_by == 'employer' %}
+            <div class="row-wrap">
+              <form method="post" action="{{ url_for('worker.respond_invitation', app_id=app.application_id, decision='accept') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-green btn-sm">✔ {{ t('accept') }} Offer</button>
+              </form>
+              <form method="post" action="{{ url_for('worker.respond_invitation', app_id=app.application_id, decision='reject') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline btn-sm">{{ t('reject') }}</button>
+              </form>
+            </div>
+          {% elif app.status == 'pending' %}
+            <div class="row-between">
+              <span class="xs muted">🔒 Employer phone unlocks once accepted.</span>
+              <form method="post" action="{{ url_for('worker.withdraw_application', app_id=app.application_id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline btn-sm" data-confirm="Withdraw this application?">{{ t('withdraw') }}</button>
+              </form>
+            </div>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: 2rem;">
+      <p class="muted">No applications in this category yet.</p>
+      <a href="{{ url_for('worker.jobs_for_you') }}" class="btn btn-green btn-sm">{{ t('jobs_for_you') }}</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ t('privacy') }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack-lg" style="margin: 0 auto;">
+  <div>
+    <h1>{{ t('privacy') }} & Data Protection</h1>
+    <p class="muted">Clear, plain-language explanation aligned with India's Digital Personal Data Protection principles.</p>
+  </div>
+
+  <div class="card stack-sm">
+    <h3>What we collect</h3>
+    <p class="small">Only what is needed to match local jobs: name, 10-digit mobile number, area (locality, not live GPS), skills, expected wage, and optional emergency contact.</p>
+    <p class="small"><strong>We never collect Aadhaar, PAN, bank details, or payment information.</strong></p>
+
+    <h3>Who can see your phone number?</h3>
+    <p class="small">Your phone number and exact work address are hidden on the server until <strong>both sides accept</strong> the job match. Every reveal is recorded in our admin audit log.</p>
+
+    <h3>Account deletion</h3>
+    <p class="small" style="margin:0;">You can request account deletion anytime from your Profile page. We anonymize your personal data (name, phone, address, emergency contact) and close your account immediately.</p>
+  </div>
+</div>
+{% endblock %}

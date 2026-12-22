@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Admin · Reports{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h1>Complaints & Reports</h1>
+  {% include "admin/_nav.html" %}
+
+  <div class="filter-chips">
+    {% for k in ('all', 'open', 'under_review', 'resolved', 'dismissed') %}
+      <a href="{{ url_for('admin.reports', status=k) }}" class="chip {% if status == k %}active{% endif %}">{{ k.replace('_', ' ')|title }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="stack">
+    {% for r in reports %}
+      <article class="card stack-sm">
+        <div class="row-between">
+          <div>
+            <strong>Report #{{ r.report_id }}</strong> · <span class="badge badge-red">{{ r.reason.replace('_', ' ')|title }}</span>
+            {% if r.target_job %} · <a href="{{ url_for('main.job_detail', job_id=r.target_job_id) }}">{{ r.target_job.title }}</a>{% endif %}
+          </div>
+          <span class="badge {% if r.status == 'resolved' %}badge-green{% elif r.status == 'dismissed' %}badge-slate{% else %}badge-amber{% endif %}">{{ r.status.replace('_', ' ')|title }}</span>
+        </div>
+        <div class="small muted">Reported by: {{ r.reporter.display_name }} · {{ r.created_at.strftime('%d %b %Y %H:%M') }}</div>
+        {% if r.details %}<p class="small" style="margin: 0;">{{ r.details }}</p>{% endif %}
+        <form method="post" action="{{ url_for('admin.update_report', report_id=r.report_id) }}" class="row-wrap">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <select name="status" class="select" style="width: auto; min-height: 40px;">
+            {% for st in ('open', 'under_review', 'resolved', 'dismissed') %}
+              <option value="{{ st }}" {% if r.status == st %}selected{% endif %}>{{ st.replace('_', ' ')|title }}</option>
+            {% endfor %}
+          </select>
+          <input type="text" name="admin_note" class="input" style="flex: 1; min-width: 200px; min-height: 40px;" value="{{ r.admin_note or '' }}" placeholder="Admin note...">
+          <button type="submit" class="btn btn-blue btn-sm">Update</button>
+        </form>
+      </article>
+    {% else %}
+      <div class="card muted small">No reports in this category. 🎉</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

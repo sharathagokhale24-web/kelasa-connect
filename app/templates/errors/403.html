@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Access Denied{% endblock %}
+{% block content %}
+<div class="card container-narrow" style="margin: 2rem auto; text-align: center; padding: 2.5rem 1.25rem;">
+  <div style="font-size: 2.5rem;">🔒</div>
+  <h1>403 · {% if csrf_message %}Session Expired{% else %}Access Denied{% endif %}</h1>
+  <p class="muted">
+    {% if csrf_message %}
+      Your form security token expired. Please go back, refresh the page, and try again.
+    {% else %}
+      You do not have permission to view this page with your current account role.
+    {% endif %}
+  </p>
+  <a href="{{ url_for('main.index') }}" class="btn btn-green">← Go Home</a>
+</div>
+{% endblock %}

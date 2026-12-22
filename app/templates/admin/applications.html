@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import status_badge %}
+{% block title %}Admin · Applications{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h1>All Applications</h1>
+  {% include "admin/_nav.html" %}
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>ID</th><th>Job</th><th>Worker</th><th>Started By</th><th>Score</th><th>Status</th><th>Date</th></tr></thead>
+      <tbody>
+        {% for a in applications %}
+          <tr>
+            <td class="tabular">#{{ a.application_id }}</td>
+            <td><a href="{{ url_for('main.job_detail', job_id=a.job_id) }}">{{ a.job.title }}</a></td>
+            <td>{{ a.worker.full_name }}</td>
+            <td>{{ a.initiated_by|title }}</td>
+            <td class="tabular">{{ a.match_score ~ '%' if a.match_score else '—' }}</td>
+            <td>{{ status_badge(a.status, t) }}</td>
+            <td class="xs tabular">{{ a.created_at.strftime('%d %b %Y') }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="muted">No applications yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

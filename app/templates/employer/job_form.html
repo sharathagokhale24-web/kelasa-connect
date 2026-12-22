@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji %}
+{% block title %}{% if job %}Edit Job{% else %}{{ t('post_job') }}{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack" style="margin: 0 auto;">
+  <div class="row-between">
+    <h1>{% if job %}Edit Job{% else %}➕ {{ t('post_job') }}{% endif %}</h1>
+    <a href="{{ url_for('employer.dashboard') }}" class="btn btn-outline btn-sm">← Back</a>
+  </div>
+
+  <form method="post" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label class="form-label" for="j-title">Job title</label>
+      <input id="j-title" name="title" type="text" class="input" required maxlength="120"
+             value="{{ form_data.get('title', '') }}" placeholder="e.g. Interior House Painting (2BHK)">
+      {% if errors.get('title') %}<span class="form-error">{{ errors.get('title') }}</span>{% endif %}
+    </div>
+
+    <div class="form-group">
+      <span class="form-label">Required skills (tap one or more)</span>
+      <div class="skill-tile-grid">
+        {% set selected_list = form_data.get('selected_skill_ids', []) %}
+        {% for s in skills %}
+          <label class="skill-tile {% if s.skill_id in selected_list %}selected{% endif %}">
+            <input type="checkbox" name="skill_ids" value="{{ s.skill_id }}" {% if s.skill_id in selected_list %}checked{% endif %}>
+            <span class="tile-check">✔</span>
+            <span style="font-size: 1.35rem;">{{ skill_emoji(s.icon) }}</span>
+            <span>{{ s.localized_name(lang) }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      {% if errors.get('skill_ids') %}<span class="form-error">{{ errors.get('skill_ids') }}</span>{% endif %}
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="j-loc">Work area (public)</label>
+        <select id="j-loc" name="location_id" class="select" required>
+          <option value="">Choose locality...</option>
+          {% for l in locations %}
+            <option value="{{ l.location_id }}" {% if form_data.get('location_id')|string == l.location_id|string %}selected{% endif %}>
+              {{ l.localized_name(lang) }} — {{ l.district }}
+            </option>
+          {% endfor %}
+        </select>
+        {% if errors.get('location_id') %}<span class="form-error">{{ errors.get('location_id') }}</span>{% endif %}
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="j-wage">Daily wage (₹ per worker)</label>
+        <input id="j-wage" name="daily_wage" type="number" inputmode="numeric" min="100" max="50000" step="10" class="input" required
+               value="{{ form_data.get('daily_wage', '') }}" placeholder="e.g. 750">
+        {% if errors.get('daily_wage') %}<span class="form-error">{{ errors.get('daily_wage') }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="j-addr">Exact site address (hidden until you accept a worker)</label>
+      <input id="j-addr" name="site_address" type="text" class="input" maxlength="255"
+             value="{{ form_data.get('site_address', '') }}" placeholder="Door number, cross road, landmark">
+    </div>
+
+    <div class="grid-3">
+      <div class="form-group">
+        <label class="form-label" for="j-dur">Duration (days)</label>
+        <input id="j-dur" name="duration_days" type="number" min="1" max="365" class="input" required
+               value="{{ form_data.get('duration_days', '1') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="j-needed">Workers needed</label>
+        <input id="j-needed" name="workers_needed" type="number" min="{{ job.workers_hired if job and job.workers_hired > 1 else 1 }}" max="500" class="input" required
+               value="{{ form_data.get('workers_needed', '1') }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="j-start">Start date</label>
+        <input id="j-start" name="start_date" type="date" class="input" value="{{ form_data.get('start_date', '') }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="j-desc">Work details</label>
+      <textarea id="j-desc" name="description" class="textarea" maxlength="1500" placeholder="Describe the work clearly, tools provided, lunch/timings if any.">{{ form_data.get('description', '') }}</textarea>
+    </div>
+
+    <button type="submit" class="btn btn-blue btn-lg btn-block">
+      {% if job %}✔ Save Job Changes{% else %}✔ Publish Job{% endif %}
+    </button>
+  </form>
+</div>
+{% endblock %}

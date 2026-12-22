@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="description" content="Kelasa Connect — Local daily-wage job and skilled worker matching portal for Karnataka in Kannada and English.">
+  <title>{% block title %}{{ t('brand_name') }}{% endblock %} · {{ t('brand_name') }}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230F6B4B'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='18' fill='white' font-family='sans-serif' font-weight='bold'%3EK%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% if current_user.is_authenticated and current_user.role == 'worker' %}has-bottom-nav{% endif %}">
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+          </svg>
+        </span>
+        <span>{{ t('brand_name') }}</span>
+      </a>
+
+      <nav class="topbar-nav" aria-label="Main navigation">
+        <a class="nav-link {% if request.endpoint == 'main.jobs' %}active{% endif %}" href="{{ url_for('main.jobs') }}">{{ t('jobs') }}</a>
+        {% if current_user.is_authenticated %}
+          {% if current_user.role == 'worker' %}
+            <a class="nav-link {% if request.endpoint == 'worker.dashboard' %}active{% endif %}" href="{{ url_for('worker.dashboard') }}">{{ t('dashboard') }}</a>
+            <a class="nav-link {% if request.endpoint == 'worker.jobs_for_you' %}active{% endif %}" href="{{ url_for('worker.jobs_for_you') }}">{{ t('jobs_for_you') }}</a>
+            <a class="nav-link {% if request.endpoint == 'worker.applications' %}active{% endif %}" href="{{ url_for('worker.applications') }}">
+              {{ t('applications') }}
+              {% if nav_badges.worker_invites %}<span class="badge-count">{{ nav_badges.worker_invites }}</span>{% endif %}
+            </a>
+            <a class="nav-link {% if request.endpoint == 'worker.profile' %}active{% endif %}" href="{{ url_for('worker.profile') }}">{{ t('profile') }}</a>
+          {% elif current_user.role == 'employer' %}
+            <a class="nav-link {% if request.endpoint == 'employer.dashboard' %}active{% endif %}" href="{{ url_for('employer.dashboard') }}">
+              {{ t('dashboard') }}
+              {% if nav_badges.employer_apps %}<span class="badge-count">{{ nav_badges.employer_apps }}</span>{% endif %}
+            </a>
+            <a class="nav-link {% if request.endpoint == 'employer.post_job' %}active{% endif %}" href="{{ url_for('employer.post_job') }}">{{ t('post_job') }}</a>
+            <a class="nav-link {% if request.endpoint == 'employer.find_workers' %}active{% endif %}" href="{{ url_for('employer.find_workers') }}">{{ t('find_workers') }}</a>
+            <a class="nav-link {% if request.endpoint == 'employer.profile' %}active{% endif %}" href="{{ url_for('employer.profile') }}">{{ t('profile') }}</a>
+          {% elif current_user.role == 'admin' %}
+            <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.') %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
+              {{ t('admin_panel') }}
+              {% if nav_badges.admin_pending %}<span class="badge-count">{{ nav_badges.admin_pending }}</span>{% endif %}
+            </a>
+          {% endif %}
+        {% endif %}
+        <a class="nav-link {% if request.endpoint == 'main.help_page' %}active{% endif %}" href="{{ url_for('main.help_page') }}">{{ t('help') }}</a>
+      </nav>
+
+      <div class="topbar-actions">
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <a href="{{ url_for('main.set_language', lang_code='kn', next=current_path) }}" class="{% if lang == 'kn' %}active{% endif %}">ಕನ್ನಡ</a>
+          <a href="{{ url_for('main.set_language', lang_code='en', next=current_path) }}" class="{% if lang == 'en' %}active{% endif %}">EN</a>
+        </div>
+        {% if current_user.is_authenticated %}
+          <a href="{{ url_for('auth.logout') }}" class="btn btn-outline btn-sm">{{ t('logout') }}</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="btn btn-green btn-sm">{{ t('login') }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="stack-sm" style="margin-bottom: 1rem;">
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category if category in ('success', 'info', 'warning', 'danger') else 'info' }}" role="status">
+                <span>
+                  {%- if category == 'success' -%}✅
+                  {%- elif category == 'danger' -%}⚠️
+                  {%- elif category == 'warning' -%}⏳
+                  {%- else -%}ℹ️{%- endif -%}
+                </span>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  {% if current_user.is_authenticated and current_user.role == 'worker' %}
+    <nav class="bottom-nav" aria-label="Worker navigation">
+      <a href="{{ url_for('worker.dashboard') }}" class="{% if request.endpoint == 'worker.dashboard' %}active{% endif %}">
+        <span>🏠</span><span>{{ t('home') }}</span>
+      </a>
+      <a href="{{ url_for('main.jobs') }}" class="{% if request.endpoint in ('main.jobs', 'worker.jobs_for_you') %}active{% endif %}">
+        <span>🔍</span><span>{{ t('jobs') }}</span>
+      </a>
+      <a href="{{ url_for('worker.applications') }}" class="{% if request.endpoint == 'worker.applications' %}active{% endif %}">
+        <span>📋</span><span>{{ t('applications') }}</span>
+        {% if nav_badges.worker_invites %}<span class="badge-count badge-dot">{{ nav_badges.worker_invites }}</span>{% endif %}
+      </a>
+      <a href="{{ url_for('worker.profile') }}" class="{% if request.endpoint == 'worker.profile' %}active{% endif %}">
+        <span>👤</span><span>{{ t('profile') }}</span>
+      </a>
+    </nav>
+  {% endif %}
+
+  <footer class="footer">
+    <div class="container row-between">
+      <div><strong>{{ t('brand_name') }}</strong> · {{ t('tagline') }}</div>
+      <div class="row-wrap">
+        <a href="{{ url_for('main.jobs') }}">{{ t('browse_all_jobs') }}</a>
+        <a href="{{ url_for('main.help_page') }}">{{ t('help') }}</a>
+        <a href="{{ url_for('main.privacy_page') }}">{{ t('privacy') }}</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

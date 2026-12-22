@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ t('need_workers') }} · Register{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack" style="margin: 0 auto;">
+  <div>
+    <h1>🏠 {{ t('need_workers') }}</h1>
+    <p class="muted small" style="margin: 0;">2 short steps · Our admin team verifies accounts to prevent fake jobs.</p>
+  </div>
+
+  <form method="post" action="{{ url_for('auth.register_employer') }}" class="card stack" data-wizard novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="step-header">
+      <strong class="small muted" data-step-label>Step 1 of 2</strong>
+      <div class="step-dots" aria-hidden="true">
+        <span class="step-dot active"></span>
+        <span class="step-dot"></span>
+      </div>
+    </div>
+
+    <div class="reg-step active">
+      <div class="form-group">
+        <label class="form-label" for="e-phone">{{ t('mobile_number') }}</label>
+        <input id="e-phone" type="tel" inputmode="numeric" name="phone" class="input" required data-step-required
+               value="{{ form_data.get('phone', '') }}" placeholder="e.g. 9900012345">
+        {% if errors.get('phone') %}<span class="form-error">{{ errors.get('phone') }}</span>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="e-pw">{{ t('password') }} (min 8 characters)</label>
+        <div class="pw-wrap">
+          <input id="e-pw" type="password" name="password" class="input" required data-step-required placeholder="Create a strong password">
+          <button type="button" class="pw-toggle" data-toggle-password="e-pw" aria-label="Show password">👁</button>
+        </div>
+        {% if errors.get('password') %}<span class="form-error">{{ errors.get('password') }}</span>{% endif %}
+      </div>
+
+      <button type="button" class="btn btn-blue btn-lg btn-block" data-next-step>Next →</button>
+    </div>
+
+    <div class="reg-step">
+      <div class="form-group">
+        <label class="form-label" for="e-name">Your contact name</label>
+        <input id="e-name" type="text" name="contact_name" class="input" required data-step-required
+               value="{{ form_data.get('contact_name', '') }}" placeholder="Full name">
+        {% if errors.get('contact_name') %}<span class="form-error">{{ errors.get('contact_name') }}</span>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Employer type</span>
+        <div class="choice-grid cols-3">
+          <label class="choice-pill">
+            <input type="radio" name="employer_type" value="household" {% if form_data.get('employer_type', 'household') == 'household' %}checked{% endif %}>
+            <span>🏠 Home</span>
+          </label>
+          <label class="choice-pill">
+            <input type="radio" name="employer_type" value="contractor" {% if form_data.get('employer_type') == 'contractor' %}checked{% endif %}>
+            <span>👷 Contractor</span>
+          </label>
+          <label class="choice-pill">
+            <input type="radio" name="employer_type" value="business" {% if form_data.get('employer_type') == 'business' %}checked{% endif %}>
+            <span>🏢 Business</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="e-org">Organisation / shop name (optional)</label>
+        <input id="e-org" type="text" name="org_name" class="input" value="{{ form_data.get('org_name', '') }}" placeholder="e.g. Suresh Constructions">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="e-loc">Primary area</label>
+        <select id="e-loc" name="location_id" class="select" required data-step-required>
+          <option value="">Choose your locality...</option>
+          {% for l in locations %}
+            <option value="{{ l.location_id }}" {% if form_data.get('location_id')|string == l.location_id|string %}selected{% endif %}>
+              {{ l.localized_name(lang) }} — {{ l.district }}
+            </option>
+          {% endfor %}
+        </select>
+        {% if errors.get('location_id') %}<span class="form-error">{{ errors.get('location_id') }}</span>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="e-addr">Default work address (kept private until you accept a worker)</label>
+        <input id="e-addr" type="text" name="address" class="input" value="{{ form_data.get('address', '') }}" placeholder="Street / building landmark">
+      </div>
+
+      <div class="alert alert-info">
+        <span>🛡️</span>
+        <span>Our team verifies new employer accounts quickly. Until verified, you can post up to 2 jobs for admin approval.</span>
+      </div>
+
+      <label class="row-wrap small" style="align-items: flex-start; gap: 0.6rem; cursor: pointer;">
+        <input type="checkbox" name="consent" {% if form_data.get('consent', 'on') == 'on' %}checked{% endif %} style="width: 20px; height: 20px; margin-top: 2px;">
+        <span>I agree not to charge fees to workers and confirm my contact details are shared only after acceptance. (<a href="{{ url_for('main.privacy_page') }}" target="_blank">Privacy</a>)</span>
+      </label>
+      {% if errors.get('consent') %}<span class="form-error">{{ errors.get('consent') }}</span>{% endif %}
+
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline btn-lg" data-prev-step>← Back</button>
+        <button type="submit" class="btn btn-blue btn-lg">✔ Register</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

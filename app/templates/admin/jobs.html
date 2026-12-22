@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import status_badge %}
+{% block title %}Admin · Jobs{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <h1>Job Moderation</h1>
+  {% include "admin/_nav.html" %}
+
+  <div class="filter-chips">
+    {% for k in ('all', 'pending_review', 'open', 'filled', 'closed', 'removed') %}
+      <a href="{{ url_for('admin.jobs', status=k) }}" class="chip {% if status == k %}active{% endif %}">{{ k.replace('_', ' ')|title }}</a>
+    {% endfor %}
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Job</th><th>Employer</th><th>Wage</th><th>Vacancies</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody>
+        {% for job in jobs %}
+          <tr>
+            <td>
+              <a href="{{ url_for('main.job_detail', job_id=job.job_id) }}"><strong>{{ job.title }}</strong></a>
+              <div class="xs muted">{{ job.location.area_name }}</div>
+              {% if job.is_flagged %}<span class="badge badge-red">{{ job.flag_reason }}</span>{% endif %}
+            </td>
+            <td>{{ job.employer.display_title }}</td>
+            <td class="tabular">₹{{ job.daily_wage|int }}/day</td>
+            <td class="tabular">{{ job.workers_hired }}/{{ job.workers_needed }}</td>
+            <td>{{ status_badge(job.status, t) }}</td>
+            <td>
+              <div class="row-wrap">
+                {% if job.status in ('pending_review', 'removed') %}
+                  <form method="post" action="{{ url_for('admin.moderate_job', job_id=job.job_id, action='approve') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-green btn-sm">Approve</button>
+                  </form>
+                {% endif %}
+                {% if job.status != 'removed' %}
+                  <form method="post" action="{{ url_for('admin.moderate_job', job_id=job.job_id, action='remove') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-soft-danger btn-sm">Remove</button>
+                  </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="muted">No jobs found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

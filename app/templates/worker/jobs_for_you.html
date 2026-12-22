@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji, match_badge %}
+{% block title %}{{ t('jobs_for_you') }}{% endblock %}
+
+{% block content %}
+<div class="stack-lg">
+  <div class="row-between">
+    <div>
+      <h1>🎯 {{ t('jobs_for_you') }}</h1>
+      <p class="muted small" style="margin: 0;">Ranked using your skills, {{ worker.max_travel_km }} km travel limit, availability, and ₹{{ worker.expected_daily_wage|int }}/day wage.</p>
+    </div>
+    <a href="{{ url_for('main.jobs') }}" class="btn btn-outline btn-sm">{{ t('browse_all_jobs') }}</a>
+  </div>
+
+  {% if recommended %}
+    <div class="stack">
+      {% for job, m in recommended %}
+        <article class="card card-hover">
+          <div class="row-between">
+            <div class="stack-sm" style="flex: 1;">
+              <div class="row-wrap">
+                {{ match_badge(m, t) }}
+                {% for sk in job.skills %}
+                  <span class="badge badge-slate">{{ skill_emoji(sk.icon) }} {{ sk.localized_name(lang) }}</span>
+                {% endfor %}
+              </div>
+              <h3 style="margin: 0;"><a href="{{ url_for('main.job_detail', job_id=job.job_id) }}" style="color: var(--text);">{{ job.title }}</a></h3>
+              <div class="meta-list">
+                <span class="meta-item">📍 {{ job.location.localized_name(lang) }} ({{ t('about_km', km=m.distance_km) }})</span>
+                <span class="meta-item">📅 {{ job.duration_days }} {{ t('days') }}</span>
+                <span class="meta-item">👥 {{ job.vacancies_left }} left</span>
+              </div>
+              <div class="xs muted tabular">
+                Match breakdown: Skill {{ m.skill_pts }}/40 · Distance {{ m.location_pts }}/30 · Availability {{ m.availability_pts }}/15 · Wage {{ m.wage_pts }}/15
+              </div>
+            </div>
+            <div class="stack-sm" style="align-items: flex-end;">
+              <div class="wage-pill">₹{{ job.daily_wage|int }} <span>/ {{ t('per_day') }}</span></div>
+              <a href="{{ url_for('main.job_detail', job_id=job.job_id) }}" class="btn btn-green btn-sm">{{ t('view_job') }} →</a>
+            </div>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card" style="text-align: center; padding: 2.25rem;">
+      <p class="muted">{{ t('no_jobs_found') }}</p>
+      <a href="{{ url_for('main.jobs') }}" class="btn btn-green">{{ t('browse_all_jobs') }}</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ t('help') }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack-lg" style="margin: 0 auto;">
+  <div>
+    <h1>{{ t('help') }} & Support</h1>
+    <p class="muted">Simple guide for workers, employers, and community helpers (NGOs / panchayat volunteers).</p>
+  </div>
+
+  <div class="card stack-sm">
+    <h2>👷 For Workers</h2>
+    <p class="small">1. Register using your 10-digit mobile number — no email needed.</p>
+    <p class="small">2. Tap your skills and expected daily wage. Set how far you can travel.</p>
+    <p class="small">3. Open <strong>Jobs for You</strong> to see matches scored 0–100.</p>
+    <p class="small" style="margin:0;">4. After the employer accepts you (or you accept their invite), their phone number unlocks with Call and WhatsApp buttons.</p>
+  </div>
+
+  <div class="card stack-sm">
+    <h2>🏠 For Employers</h2>
+    <p class="small">1. Register as Household, Contractor, or Business.</p>
+    <p class="small">2. New accounts start as <em>Waiting for verification</em>. You can still submit up to 2 jobs for quick admin approval.</p>
+    <p class="small" style="margin:0;">3. Once verified, jobs go live immediately and you can invite matching workers directly.</p>
+  </div>
+
+  <div class="alert alert-warning">
+    <span>⚠️</span>
+    <span><strong>Stay safe:</strong> {{ t('scam_warning') }} Use the <strong>Report This Job</strong> link on any suspicious listing.</span>
+  </div>
+
+  <div class="card stack-sm">
+    <h2>🤝 Assisted Registration</h2>
+    <p class="small muted" style="margin:0;">Volunteers, NGOs, or panchayat staff can help workers without smartphones create an account and check matching jobs in their area.</p>
+  </div>
+</div>
+{% endblock %}

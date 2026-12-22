@@ -1,0 +1,28 @@
+# Environment & Secrets (NEVER upload these to GitHub!)
+.env
+.env.local
+
+# Python virtual environment
+.venv/
+venv/
+env/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+
+# Local database files
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Editor / OS junk files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

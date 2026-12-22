@@ -1,0 +1,53 @@
+{% macro skill_emoji(icon) -%}
+  {%- if icon == 'plumber' -%}🔧
+  {%- elif icon == 'electrician' -%}⚡
+  {%- elif icon == 'painter' -%}🎨
+  {%- elif icon == 'carpenter' -%}🪚
+  {%- elif icon == 'mason' -%}🧱
+  {%- elif icon == 'cleaner' -%}🧹
+  {%- elif icon == 'driver' -%}🚗
+  {%- elif icon == 'gardener' -%}🌿
+  {%- elif icon == 'helper' -%}🛠️
+  {%- elif icon == 'welder' -%}🔥
+  {%- elif icon == 'tiles' -%}🟦
+  {%- elif icon == 'appliance' -%}❄️
+  {%- else -%}🔨{%- endif -%}
+{%- endmacro %}
+
+{% macro status_badge(status, t) -%}
+  {%- if status == 'accepted' -%}
+    <span class="badge badge-green">✅ {{ t('status_accepted') }}</span>
+  {%- elif status == 'pending' -%}
+    <span class="badge badge-amber">⏳ {{ t('status_pending') }}</span>
+  {%- elif status == 'rejected' -%}
+    <span class="badge badge-red">❌ {{ t('status_rejected') }}</span>
+  {%- elif status == 'withdrawn' -%}
+    <span class="badge badge-slate">↩ {{ t('status_withdrawn') }}</span>
+  {%- elif status == 'open' -%}
+    <span class="badge badge-green">● {{ t('status_open') }}</span>
+  {%- elif status == 'filled' -%}
+    <span class="badge badge-blue">✔ {{ t('status_filled') }}</span>
+  {%- elif status == 'closed' -%}
+    <span class="badge badge-slate">■ {{ t('status_closed') }}</span>
+  {%- elif status == 'pending_review' -%}
+    <span class="badge badge-amber">⏳ {{ t('status_pending_review') }}</span>
+  {%- elif status == 'removed' -%}
+    <span class="badge badge-red">⛔ {{ t('status_removed') }}</span>
+  {%- else -%}
+    <span class="badge badge-slate">{{ status }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro match_badge(match_obj, t) -%}
+  {%- if match_obj -%}
+    {%- if match_obj.label == 'excellent' -%}
+      <span class="badge badge-green">★ {{ match_obj.score }}% · {{ t('match_excellent') }}</span>
+    {%- elif match_obj.label == 'good' -%}
+      <span class="badge badge-blue">● {{ match_obj.score }}% · {{ t('match_good') }}</span>
+    {%- elif match_obj.label == 'fair' -%}
+      <span class="badge badge-amber">◐ {{ match_obj.score }}% · {{ t('match_fair') }}</span>
+    {%- else -%}
+      <span class="badge badge-slate">{{ match_obj.score }}% · {{ t('match_low') }}</span>
+    {%- endif -%}
+  {%- endif -%}
+{%- endmacro %}

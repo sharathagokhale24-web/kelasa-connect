@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji %}
+{% block title %}{{ t('profile') }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack-lg" style="margin: 0 auto;">
+  <h1>👤 {{ t('profile') }}</h1>
+
+  <form method="post" action="{{ url_for('worker.profile') }}" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-group">
+      <label class="form-label" for="wp-name">{{ t('full_name') }}</label>
+      <input id="wp-name" name="full_name" type="text" class="input" required value="{{ worker.full_name }}">
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="wp-loc">{{ t('your_area') }}</label>
+        <select id="wp-loc" name="location_id" class="select" required>
+          {% for l in locations %}
+            <option value="{{ l.location_id }}" {% if worker.location_id == l.location_id %}selected{% endif %}>{{ l.localized_name(lang) }} ({{ l.district }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wp-travel">{{ t('max_travel') }}</label>
+        <select id="wp-travel" name="max_travel_km" class="select">
+          {% for km in (5, 10, 15, 25, 40) %}
+            <option value="{{ km }}" {% if worker.max_travel_km == km %}selected{% endif %}>{{ km }} km</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="wp-wage">{{ t('expected_wage') }}</label>
+        <input id="wp-wage" name="expected_daily_wage" type="number" min="100" max="50000" step="50" class="input" required value="{{ worker.expected_daily_wage|int }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wp-avail-date">Available from (optional)</label>
+        <input id="wp-avail-date" name="available_from" type="date" class="input" value="{{ worker.available_from.isoformat() if worker.available_from else '' }}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <span class="form-label">Current Status</span>
+      <div class="choice-grid">
+        <label class="choice-pill">
+          <input type="radio" name="availability_status" value="available" {% if worker.availability_status == 'available' %}checked{% endif %}>
+          <span>✔ {{ t('available_now') }}</span>
+        </label>
+        <label class="choice-pill">
+          <input type="radio" name="availability_status" value="busy" {% if worker.availability_status == 'busy' %}checked{% endif %}>
+          <span>⏳ {{ t('currently_busy') }}</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <span class="form-label">{{ t('select_skills') }}</span>
+      <div class="skill-tile-grid">
+        {% set selected_ids = existing_exp.keys()|list %}
+        {% for s in skills %}
+          <label class="skill-tile {% if s.skill_id in selected_ids %}selected{% endif %}">
+            <input type="checkbox" name="skill_ids" value="{{ s.skill_id }}" {% if s.skill_id in selected_ids %}checked{% endif %}>
+            <span class="tile-check">✔</span>
+            <span style="font-size: 1.4rem;">{{ skill_emoji(s.icon) }}</span>
+            <span>{{ s.localized_name(lang) }}</span>
+          </label>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="stack-sm">
+      {% for s in skills %}
+        <div class="exp-row {% if s.skill_id not in existing_exp %}hidden{% endif %}" data-exp-row="{{ s.skill_id }}">
+          <span>{{ skill_emoji(s.icon) }} <strong>{{ s.localized_name(lang) }}</strong></span>
+          <div class="stepper">
+            <button type="button" class="stepper-btn" data-stepper="-1" data-target="wexp_{{ s.skill_id }}">−</button>
+            <input id="wexp_{{ s.skill_id }}" name="exp_{{ s.skill_id }}" type="number" min="0" max="50" value="{{ existing_exp.get(s.skill_id, 1) }}" class="stepper-val">
+            <button type="button" class="stepper-btn" data-stepper="1" data-target="wexp_{{ s.skill_id }}">+</button>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="wp-bio">Short note about your work (optional)</label>
+      <textarea id="wp-bio" name="bio" maxlength="300" class="textarea" placeholder="Tools you own, specialties, etc.">{{ worker.bio or '' }}</textarea>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="wp-em-name">Emergency contact name</label>
+        <input id="wp-em-name" name="emergency_contact_name" type="text" class="input" value="{{ worker.emergency_contact_name or '' }}">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="wp-em-phone">Emergency contact phone</label>
+        <input id="wp-em-phone" name="emergency_contact_phone" type="tel" inputmode="numeric" class="input" value="{{ worker.emergency_contact_phone or '' }}">
+      </div>
+    </div>
+
+    <button type="submit" class="btn btn-green btn-lg btn-block">✔ {{ t('save_changes') }}</button>
+  </form>
+
+  <div class="card stack-sm" style="border-color: var(--red-border);">
+    <h3 style="color: var(--red); margin: 0;">Delete Account</h3>
+    <p class="small muted" style="margin: 0;">Removes and anonymizes your name, phone number, bio, and emergency contact immediately.</p>
+    <form method="post" action="{{ url_for('auth.delete_account') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-soft-danger btn-sm" data-confirm="Are you sure you want to permanently close and anonymize your account?">Close My Account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

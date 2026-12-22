@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found{% endblock %}
+{% block content %}
+<div class="card container-narrow" style="margin: 2rem auto; text-align: center; padding: 2.5rem 1.25rem;">
+  <div style="font-size: 2.5rem;">🧭</div>
+  <h1>404 · Page Not Found</h1>
+  <p class="muted">This job or page may have been removed or moved.</p>
+  <div class="row-wrap" style="justify-content: center;">
+    <a href="{{ url_for('main.index') }}" class="btn btn-green">← Go Home</a>
+    <a href="{{ url_for('main.jobs') }}" class="btn btn-outline">{{ t('browse_all_jobs') }}</a>
+  </div>
+</div>
+{% endblock %}

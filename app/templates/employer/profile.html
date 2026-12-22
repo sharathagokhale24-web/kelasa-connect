@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Employer {{ t('profile') }}{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack-lg" style="margin: 0 auto;">
+  <h1>👤 Employer {{ t('profile') }}</h1>
+
+  <form method="post" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-group">
+      <label class="form-label" for="ep-name">Contact name</label>
+      <input id="ep-name" name="contact_name" type="text" class="input" required value="{{ employer.contact_name }}">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="ep-org">Organisation / shop name</label>
+      <input id="ep-org" name="org_name" type="text" class="input" value="{{ employer.org_name or '' }}">
+    </div>
+    <div class="grid-2">
+      <div class="form-group">
+        <label class="form-label" for="ep-type">Type</label>
+        <select id="ep-type" name="employer_type" class="select">
+          <option value="household" {% if employer.employer_type == 'household' %}selected{% endif %}>Household</option>
+          <option value="contractor" {% if employer.employer_type == 'contractor' %}selected{% endif %}>Contractor</option>
+          <option value="business" {% if employer.employer_type == 'business' %}selected{% endif %}>Business</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ep-loc">Area</label>
+        <select id="ep-loc" name="location_id" class="select" required>
+          {% for l in locations %}
+            <option value="{{ l.location_id }}" {% if employer.location_id == l.location_id %}selected{% endif %}>{{ l.localized_name(lang) }} ({{ l.district }})</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="ep-addr">Default site address</label>
+      <input id="ep-addr" name="address" type="text" class="input" value="{{ employer.address or '' }}">
+    </div>
+    <button type="submit" class="btn btn-blue btn-lg btn-block">✔ {{ t('save_changes') }}</button>
+  </form>
+
+  <div class="card stack-sm" style="border-color: var(--red-border);">
+    <h3 style="color: var(--red); margin: 0;">Delete Account</h3>
+    <p class="small muted" style="margin: 0;">Closes open jobs and anonymizes your name, phone number, and address.</p>
+    <form method="post" action="{{ url_for('auth.delete_account') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-soft-danger btn-sm" data-confirm="Close and anonymize your employer account?">Close My Account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+{% from "macros/icons.html" import skill_emoji %}
+{% block title %}{{ t('need_work') }} · Register{% endblock %}
+
+{% block content %}
+<div class="container-narrow stack" style="margin: 0 auto;">
+  <div>
+    <h1>👷 {{ t('need_work') }}</h1>
+    <p class="muted small" style="margin: 0;">3 short steps · No email required · Tap your skills.</p>
+  </div>
+
+  <form method="post" action="{{ url_for('auth.register_worker') }}" class="card stack" data-wizard novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="step-header">
+      <strong class="small muted" data-step-label>Step 1 of 3</strong>
+      <div class="step-dots" aria-hidden="true">
+        <span class="step-dot active"></span>
+        <span class="step-dot"></span>
+        <span class="step-dot"></span>
+      </div>
+    </div>
+
+    <!-- STEP 1: Login details -->
+    <div class="reg-step active">
+      <div class="form-group">
+        <label class="form-label" for="w-phone">{{ t('mobile_number') }}</label>
+        <input id="w-phone" type="tel" inputmode="numeric" name="phone" class="input" required data-step-required
+               value="{{ form_data.get('phone', '') }}" placeholder="e.g. 9845012345">
+        <span class="form-hint">Used only for login. Hidden from employers until you accept.</span>
+        {% if errors.get('phone') %}<span class="form-error">{{ errors.get('phone') }}</span>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="w-pw">{{ t('password') }} (min 8 characters)</label>
+        <div class="pw-wrap">
+          <input id="w-pw" type="password" name="password" class="input" required data-step-required placeholder="Create a strong password">
+          <button type="button" class="pw-toggle" data-toggle-password="w-pw" aria-label="Show password">👁</button>
+        </div>
+        {% if errors.get('password') %}<span class="form-error">{{ errors.get('password') }}</span>{% endif %}
+      </div>
+
+      <button type="button" class="btn btn-green btn-lg btn-block" data-next-step>Next →</button>
+    </div>
+
+    <!-- STEP 2: Name, Area, Travel limit -->
+    <div class="reg-step">
+      <div class="form-group">
+        <label class="form-label" for="w-name">{{ t('full_name') }}</label>
+        <input id="w-name" type="text" name="full_name" class="input" required data-step-required
+               value="{{ form_data.get('full_name', '') }}" placeholder="Your name">
+        {% if errors.get('full_name') %}<span class="form-error">{{ errors.get('full_name') }}</span>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="w-loc">{{ t('your_area') }}</label>
+        <select id="w-loc" name="location_id" class="select" required data-step-required>
+          <option value="">Choose your locality...</option>
+          {% for l in locations %}
+            <option value="{{ l.location_id }}" {% if form_data.get('location_id')|string == l.location_id|string %}selected{% endif %}>
+              {{ l.localized_name(lang) }} — {{ l.district }}
+            </option>
+          {% endfor %}
+        </select>
+        {% if errors.get('location_id') %}<span class="form-error">{{ errors.get('location_id') }}</span>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">{{ t('max_travel') }}</span>
+        <div class="choice-grid cols-4">
+          {% for km in ('5', '10', '15', '25') %}
+            <label class="choice-pill">
+              <input type="radio" name="max_travel_km" value="{{ km }}" {% if form_data.get('max_travel_km', '15')|string == km %}checked{% endif %}>
+              <span>{{ km }} km</span>
+            </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline btn-lg" data-prev-step>← Back</button>
+        <button type="button" class="btn btn-green btn-lg" data-next-step>Next →</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: Skills, Wage, Availability -->
+    <div class="reg-step">
+      <div class="form-group">
+        <span class="form-label">{{ t('select_skills') }}</span>
+        <div class="skill-tile-grid">
+          {% set selected_list = form_data.get('selected_skill_ids', []) %}
+          {% for s in skills %}
+            <label class="skill-tile {% if s.skill_id in selected_list %}selected{% endif %}">
+              <input type="checkbox" name="skill_ids" value="{{ s.skill_id }}" {% if s.skill_id in selected_list %}checked{% endif %}>
+              <span class="tile-check" aria-hidden="true">✔</span>
+              <span style="font-size: 1.45rem;" aria-hidden="true">{{ skill_emoji(s.icon) }}</span>
+              <span>{{ s.localized_name(lang) }}</span>
+            </label>
+          {% endfor %}
+        </div>
+        {% if errors.get('skill_ids') %}<span class="form-error">{{ errors.get('skill_ids') }}</span>{% endif %}
+      </div>
+
+      <div class="stack-sm">
+        <span class="form-label small muted">Years of experience (optional)</span>
+        {% for s in skills %}
+          <div class="exp-row {% if s.skill_id not in form_data.get('selected_skill_ids', []) %}hidden{% endif %}" data-exp-row="{{ s.skill_id }}">
+            <span>{{ skill_emoji(s.icon) }} <strong>{{ s.localized_name(lang) }}</strong></span>
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-stepper="-1" data-target="exp_{{ s.skill_id }}" aria-label="Decrease">−</button>
+              <input id="exp_{{ s.skill_id }}" name="exp_{{ s.skill_id }}" type="number" min="0" max="50"
+                     value="{{ form_data.get('exp_' ~ s.skill_id, '1') }}" class="stepper-val">
+              <button type="button" class="stepper-btn" data-stepper="1" data-target="exp_{{ s.skill_id }}" aria-label="Increase">+</button>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="w-wage">{{ t('expected_wage') }}</label>
+        <input id="w-wage" type="number" inputmode="numeric" name="expected_daily_wage" min="100" max="50000" step="50"
+               class="input" value="{{ form_data.get('expected_daily_wage', '700') }}" required>
+        {% if errors.get('expected_daily_wage') %}<span class="form-error">{{ errors.get('expected_daily_wage') }}</span>{% endif %}
+      </div>
+
+      <div class="form-group">
+        <span class="form-label">Are you free for work right now?</span>
+        <div class="choice-grid">
+          <label class="choice-pill">
+            <input type="radio" name="availability_status" value="available" {% if form_data.get('availability_status', 'available') == 'available' %}checked{% endif %}>
+            <span>✔ Yes, Available</span>
+          </label>
+          <label class="choice-pill">
+            <input type="radio" name="availability_status" value="busy" {% if form_data.get('availability_status') == 'busy' %}checked{% endif %}>
+            <span>⏳ No, Busy</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="w-em-name">Emergency contact name (optional)</label>
+          <input id="w-em-name" type="text" name="emergency_contact_name" class="input" value="{{ form_data.get('emergency_contact_name', '') }}" placeholder="Family member">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="w-em-phone">Emergency phone (optional)</label>
+          <input id="w-em-phone" type="tel" inputmode="numeric" name="emergency_contact_phone" class="input" value="{{ form_data.get('emergency_contact_phone', '') }}" placeholder="10-digit number">
+          {% if errors.get('emergency_contact_phone') %}<span class="form-error">{{ errors.get('emergency_contact_phone') }}</span>{% endif %}
+        </div>
+      </div>
+
+      <label class="row-wrap small" style="align-items: flex-start; gap: 0.6rem; cursor: pointer;">
+        <input type="checkbox" name="consent" {% if form_data.get('consent', 'on') == 'on' %}checked{% endif %} style="width: 20px; height: 20px; margin-top: 2px;">
+        <span>I agree to share my work profile with nearby employers. My phone number stays hidden until both sides agree. (<a href="{{ url_for('main.privacy_page') }}" target="_blank">Privacy</a>)</span>
+      </label>
+      {% if errors.get('consent') %}<span class="form-error">{{ errors.get('consent') }}</span>{% endif %}
+
+      <div class="grid-2">
+        <button type="button" class="btn btn-outline btn-lg" data-prev-step>← Back</button>
+        <button type="submit" class="btn btn-green btn-lg">✔ Save & See Jobs</button>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

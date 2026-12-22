@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Too Many Attempts{% endblock %}
+{% block content %}
+<div class="card container-narrow" style="margin: 2rem auto; text-align: center; padding: 2.5rem 1.25rem;">
+  <div style="font-size: 2.5rem;">⏳</div>
+  <h1>429 · Slow Down</h1>
+  <p class="muted">Too many login attempts were made from this connection. Please wait 1 minute and try again.</p>
+  <a href="{{ url_for('auth.login') }}" class="btn btn-green">Back to Login</a>
+</div>
+{% endblock %}
