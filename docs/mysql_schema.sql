@@ -1,6 +1,5 @@
--- Kelasa Connect — Reference MySQL 8 Schema
--- Note: SQLAlchemy creates these automatically via db.create_all().
--- Use this file if you want to inspect or present raw SQL in your report/viva.
+-- Kelasa Connect — MySQL 8 Schema
+-- Note: SQLAlchemy creates these tables automatically via db.create_all().
 
 CREATE DATABASE IF NOT EXISTS kelasa_connect
   CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
