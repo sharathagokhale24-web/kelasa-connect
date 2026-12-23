@@ -1,0 +1,15 @@
+# Render Blueprint configuration for deploying Kelasa Connect
+services:
+  - type: web
+    name: kelasa-connect
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt gunicorn
+    startCommand: cd backend && gunicorn "app:create_app()" --bind 0.0.0.0:$PORT
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PYTHON_VERSION
+        value: 3.12.0
