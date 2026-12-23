@@ -2,8 +2,8 @@
 
 A mobile-first local job and skill matching web portal for daily-wage and skilled workers in Karnataka, available in **Kannada and English**.
 
-- **1. Frontend:** Live Platform Link — *(not deployed yet; add URL here after hosting)* · **Code:** [`frontend/`](./frontend/) ([Templates](./frontend/templates/) · [CSS](./frontend/static/css/style.css) · [JavaScript](./frontend/static/js/app.js))
-- **2. Backend API:** Deployed on Render — *(not deployed yet; Render blueprint ready in [`render.yaml`](./render.yaml) — add Render URL here after hosting)* · **Code:** [`backend/`](./backend/) ([App](./backend/app/) · [Routes](./backend/app/blueprints/) · [Services](./backend/app/services/) · [Models](./backend/app/models.py) · [SQL Schema](./backend/docs/mysql_schema.sql))
+- **1. Frontend:** **[Live Platform](https://kelasa-connect.onrender.com)** · **Code:** [`frontend/`](./frontend/) ([Templates](./frontend/templates/) · [CSS](./frontend/static/css/style.css) · [JavaScript](./frontend/static/js/app.js))
+- **2. Backend API:** **[Deployed on Render](https://kelasa-connect.onrender.com)** · **Code:** [`backend/`](./backend/) ([App](./backend/app/) · [Routes](./backend/app/blueprints/) · [Services](./backend/app/services/) · [Models](./backend/app/models.py) · [SQL Schema](./backend/docs/mysql_schema.sql))
 
 ---
 
